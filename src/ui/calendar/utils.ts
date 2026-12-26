@@ -14,10 +14,6 @@ export function getDaysOfWeek(..._args: unknown[]): string[] {
   return window.moment.weekdaysShort(true);
 }
 
-export function isWeekend(date: Moment): boolean {
-  return date.isoWeekday() === 6 || date.isoWeekday() === 7;
-}
-
 export function getStartOfWeek(days: Moment[]): Moment {
   return days[0].weekday(0);
 }
@@ -64,4 +60,22 @@ export function getMonth(displayedMonth: Moment, ..._args: unknown[]): IMonth {
   }
 
   return month;
+}
+
+const STEPS: Record<string, [amount: number, unit: "day" | "month"]> = {
+  ArrowLeft: [-1, "day"],
+  ArrowRight: [1, "day"],
+  ArrowUp: [-7, "day"],
+  ArrowDown: [7, "day"],
+  PageUp: [-1, "month"],
+  PageDown: [1, "month"],
+};
+
+/** Where a key moves the focus in the grid, or null if it does not. */
+export function moveByKey(date: Moment, key: string): Moment | null {
+  if (key === "Home" || key === "End") {
+    return date.clone().weekday(key === "Home" ? 0 : 6);
+  }
+  const step = STEPS[key];
+  return step ? date.clone().add(step[0], step[1]) : null;
 }

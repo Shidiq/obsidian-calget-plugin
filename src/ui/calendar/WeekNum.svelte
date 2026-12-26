@@ -5,7 +5,7 @@
   import { getDateUID } from "obsidian-daily-notes-interface";
 
   import Dot from "./Dot.svelte";
-  import MetadataResolver from "./MetadataResolver.svelte";
+  import { EMPTY_METADATA } from "./metadata";
   import type { IDayMetadata } from "./types";
   import { getStartOfWeek, isMetaPressed } from "./utils";
 
@@ -22,66 +22,84 @@
   // Global state;
   export let selectedId: string | null = null;
 
+  // See Day.svelte
+  let resolved = EMPTY_METADATA;
+  $: resolve(metadata);
+  async function resolve(promise: typeof metadata) {
+    const result = await promise;
+    if (promise === metadata) {
+      resolved = result;
+    }
+  }
+
   let startOfWeek: Moment;
   $: startOfWeek = getStartOfWeek(days);
 </script>
 
 <td>
-  <MetadataResolver metadata="{metadata}" let:metadata>
-    <div
-      class="{`week-num ${metadata.classes.join(' ')}`}"
-      class:active="{selectedId === getDateUID(days[0], 'week')}"
-      on:click="{onClick && ((e) => onClick(startOfWeek, isMetaPressed(e)))}"
-      on:contextmenu="{onContextMenu && ((e) => onContextMenu(days[0], e))}"
-      on:pointerover="{onHover &&
-        ((e) => onHover(startOfWeek, e))}"
-    >
-      {weekNum}
-      <div class="dot-container">
-        {#each metadata.dots as dot}
-          <Dot {...dot} />
-        {/each}
-      </div>
-    </div>
-  </MetadataResolver>
+  <button
+    type="button"
+    class={`clickable-icon week-num ${resolved.classes.join(" ")}`}
+    class:active={selectedId === getDateUID(days[0], "week")}
+    aria-label={`Pekan ${weekNum}`}
+    data-tooltip-delay="1000"
+    on:click={(e) => onClick(startOfWeek, isMetaPressed(e))}
+    on:contextmenu={(e) => onContextMenu(days[0], e)}
+    on:pointerover={(e) => onHover(startOfWeek, e)}
+  >
+    {weekNum}
+    <span class="dot-container">
+      {#each resolved.dots as dot}
+        <Dot className={dot.className} isFilled={dot.isFilled} />
+      {/each}
+    </span>
+  </button>
 </td>
 
 <style>
   td {
     border-right: 1px solid var(--background-modifier-border);
+    padding: 1px;
   }
 
   .week-num {
-    background-color: var(--color-background-weeknum);
-    border-radius: 4px;
-    color: var(--color-text-weeknum);
-    cursor: pointer;
-    font-size: 0.65em;
-    height: 100%;
-    padding: 4px;
-    text-align: center;
-    transition: background-color 0.1s ease-in, color 0.1s ease-in;
-    vertical-align: baseline;
+    --calget-dot: var(--text-faint);
+
+    border-radius: var(--radius-s);
+    color: var(--text-muted);
+    flex-direction: column;
+    font-size: var(--font-ui-smaller);
+    gap: 2px;
+    line-height: 1.2;
+    padding: var(--size-2-2) 0;
+    width: 100%;
   }
 
   .week-num:hover {
-    background-color: var(--interactive-hover);
+    background-color: var(--background-modifier-hover);
   }
 
-  .week-num.active:hover {
-    background-color: var(--interactive-accent-hover);
-  }
+  .active,
+  .active:hover {
+    --calget-dot: var(--text-on-accent);
 
-  .active {
-    color: var(--text-on-accent);
     background-color: var(--interactive-accent);
+    color: var(--text-on-accent);
+  }
+
+  .week-num:focus-visible {
+    box-shadow: 0 0 0 2px var(--background-primary),
+      0 0 0 4px var(--text-normal);
   }
 
   .dot-container {
     display: flex;
-    flex-wrap: wrap;
     justify-content: center;
-    line-height: 6px;
     min-height: 6px;
+  }
+
+  :global(.is-mobile) .week-num {
+    min-height: 44px;
+    min-width: 44px;
   }
 </style>

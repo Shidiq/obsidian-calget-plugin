@@ -7,6 +7,8 @@ export interface IAgendaEvent {
   allDay: boolean;
   location: string;
   calendar: string;
+  /** The calendar's color as #rrggbb, or empty. */
+  color: string;
   status: "none" | "confirmed" | "tentative" | "canceled";
 }
 
@@ -15,7 +17,20 @@ export interface IFormatOptions {
   showCalendar: boolean;
 }
 
+/** One agenda line, as plain text. */
+export interface IAgendaItem {
+  /** "09:00–10:30", "22:00–24:00 (berlanjut)" or "Sepanjang hari". */
+  time: string;
+  title: string;
+  location: string;
+  calendar: string;
+  color: string;
+}
+
 export const NO_AGENDA = "- Tidak ada agenda";
+
+const ALL_DAY = "Sepanjang hari";
+const SPECIAL = "[\\\\`*_[\\]<>#|~=$%^&]";
 
 // With a scheme, or a bare domain followed by a path ("zoom.us/j/1").
 const LINK = /[a-z][a-z0-9+.-]*:\/\/\S+|(?:[a-z0-9-]+\.)+[a-z]{2,}\/\S*/gi;
@@ -28,25 +43,26 @@ export function withoutLinks(text: string): string {
   return text.replace(LINK, " ").replace(/^[\s,;|-]+|[\s,;|-]+$/g, "");
 }
 
-function escapeMarkdown(text: string): string {
-  return text
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/[\\`*_[\]<>#|~=$%^&]/g, "\\$&");
-}
+const plain = (text: string) => withoutLinks(text.replace(/\s+/g, " "));
 
-/** The agenda of one day as Markdown bullets. */
-export function formatAgenda(
+const escapeMarkdown = (text: string) =>
+  text.replace(new RegExp(SPECIAL, "g"), "\\$&");
+
+const unescapeMarkdown = (text: string) =>
+  text.replace(new RegExp(`\\\\(${SPECIAL})`, "g"), "$1");
+
+/** The events of one day, in display order. */
+export function toAgendaItems(
   events: IAgendaEvent[],
   date: Moment,
   { showLocation, showCalendar }: IFormatOptions
-): string[] {
+): IAgendaItem[] {
   const { moment } = window;
   const dayStart = date.clone().startOf("day");
   const dayEnd = dayStart.clone().add(1, "day");
   const time = (at: Moment) => at.clone().locale("en").format("HH:mm");
 
-  const lines = events
+  return events
     .map((event) => ({
       ...event,
       start: moment(event.start),
@@ -65,16 +81,7 @@ export function formatAgenda(
         a.end.valueOf() - b.end.valueOf() ||
         a.title.localeCompare(b.title)
     )
-    .map(({ title, start, end, allDay, location, calendar }) => {
-      const name = escapeMarkdown(withoutLinks(title)) || "(Tanpa judul)";
-      const place = showLocation && escapeMarkdown(withoutLinks(location));
-      const details =
-        (place ? ` (${place})` : "") +
-        (showCalendar ? ` · ${escapeMarkdown(calendar)}` : "");
-
-      if (allDay) {
-        return `- Sepanjang hari: ${name}${details}`;
-      }
+    .map(({ title, start, end, allDay, location, calendar, color }) => {
       const from = time(moment.max(start, dayStart));
       const to = end.isBefore(dayEnd) ? time(end) : "24:00";
       const range = start.isSame(end) ? from : `${from}–${to}`;
@@ -83,8 +90,48 @@ export function formatAgenda(
         : start.isBefore(dayStart)
           ? " (lanjutan)"
           : "";
-      return `- ${range}${part} **${name}**${details}`;
+      return {
+        time: allDay ? ALL_DAY : range + part,
+        title: plain(title) || "(Tanpa judul)",
+        location: showLocation ? plain(location) : "",
+        calendar: showCalendar ? plain(calendar) : "",
+        color,
+      };
     });
+}
 
+/** Agenda items as Markdown bullets. */
+export function toAgendaLines(items: IAgendaItem[]): string[] {
+  const lines = items.map(({ time, title, location, calendar }) => {
+    const name = escapeMarkdown(title);
+    return (
+      (time === ALL_DAY ? `- ${ALL_DAY}: ${name}` : `- ${time} **${name}**`) +
+      (location ? ` (${escapeMarkdown(location)})` : "") +
+      (calendar ? ` · ${escapeMarkdown(calendar)}` : "")
+    );
+  });
   return lines.length ? lines : [NO_AGENDA];
+}
+
+/** The reverse of `toAgendaLines`, for devices that only have the note. */
+export function fromAgendaLines(lines: string[]): IAgendaItem[] {
+  return lines
+    .filter((line) => line !== NO_AGENDA)
+    .map((line) => {
+      const text = line.replace(/^\s*[-*+]\s+/, "");
+      const allDay = text.startsWith(`${ALL_DAY}: `);
+      const [, time = "", title = text, location = "", calendar = ""] =
+        /^(\d\d:\d\d\S*(?: \((?:berlanjut|lanjutan)\))?) \*\*(.*)\*\*(?: \((.*)\))?(?: · (.*))?$/.exec(
+          text
+        ) ?? [];
+      return {
+        time: allDay ? ALL_DAY : time,
+        title: unescapeMarkdown(
+          allDay ? text.slice(ALL_DAY.length + 2) : title
+        ),
+        location: unescapeMarkdown(location),
+        calendar: unescapeMarkdown(calendar),
+        color: "",
+      };
+    });
 }

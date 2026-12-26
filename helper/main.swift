@@ -127,6 +127,7 @@ func listEvents(_ store: EKEventStore) async throws -> [[String: Any]] {
       "allDay": $0.isAllDay,
       "location": $0.location ?? "",
       "calendar": $0.calendar?.title ?? "",
+      "color": $0.calendar.map(hexColor) ?? "",
       "status": statusName($0.status),
     ]
   }

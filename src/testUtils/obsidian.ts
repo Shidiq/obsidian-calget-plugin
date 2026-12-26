@@ -44,7 +44,8 @@ export class MarkdownView extends ItemView {
   file: TFile | null = null;
   save = vi.fn(async () => {});
 }
-export const Platform = { isDesktopApp: true, isMacOS: true };
+export const setIcon = vi.fn();
+export const Platform = { isDesktopApp: true, isMacOS: true, isMobile: false };
 export class Plugin extends Component {}
 export class PluginSettingTab {}
 export class Setting {}

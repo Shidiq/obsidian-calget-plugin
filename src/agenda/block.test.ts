@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { stripAgendaBlock, writeAgendaBlock } from "./block";
-import { formatAgenda } from "./format";
+import { readAgendaBlock, stripAgendaBlock, writeAgendaBlock } from "./block";
+import { toAgendaLines } from "./format";
 
 const START = "%% calget:start %%";
 const END = "%% calget:end %%";
@@ -117,23 +117,15 @@ describe("writeAgendaBlock", () => {
   });
 
   it("survives a title that contains a marker", () => {
-    const lines = ["%% calget:end %%", "%%calget:start%%", "% calget:end"].flatMap(
-      (title) =>
-        formatAgenda(
-          [
-            {
-              title,
-              start: "2026-12-27T09:00:00",
-              end: "2026-12-27T10:00:00",
-              allDay: false,
-              location: "",
-              calendar: "",
-              status: "none",
-            },
-          ],
-          window.moment("2026-12-27"),
-          { showLocation: true, showCalendar: false }
-        )
+    const titles = ["%% calget:end %%", "%%calget:start%%", "% calget:end"];
+    const lines = toAgendaLines(
+      titles.map((title) => ({
+        time: "09:00–10:00",
+        title,
+        location: "",
+        calendar: "",
+        color: "",
+      }))
     );
     const before = `a\n${block(...lines)}\nb`;
     expect(write(before, lines)).toEqual({ kind: "unchanged" });
@@ -168,4 +160,12 @@ describe("writeAgendaBlock", () => {
 it("strips the block for word counts", () => {
   expect(stripAgendaBlock(`satu\n${block(EVENT)}\ndua`)).toBe("satu\n\ndua");
   expect(stripAgendaBlock(`satu\n${START}\ndua`)).toBe(`satu\n${START}\ndua`);
+});
+
+it("reads the lines of a block", () => {
+  expect(readAgendaBlock(`x\n${block("- a", "", "- b")}\r\ny`)).toEqual([
+    "- a",
+    "- b",
+  ]);
+  expect(readAgendaBlock(`x\n${START}`)).toBeNull();
 });

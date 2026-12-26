@@ -31,6 +31,7 @@ const event = (title: string): IAgendaEvent => ({
   allDay: true,
   location: "",
   calendar: "",
+  color: "",
   status: "none",
 });
 
@@ -177,7 +178,7 @@ describe("refreshAgenda", () => {
     await refreshAgenda();
     expect(window.app.vault.create).not.toHaveBeenCalled();
     expect(notices()).toEqual([
-      "CalGet: belum ada daily note untuk 27 Dec 2026.",
+      expect.stringContaining("belum ada daily note untuk 27 Dec 2026"),
     ]);
   });
 
@@ -185,7 +186,8 @@ describe("refreshAgenda", () => {
     addNote("2026-12-27");
     selectedDate.set(day("2026-12-27"));
     await Promise.all([refreshAgenda(), refreshAgenda()]);
-    expect(fetchEvents).toHaveBeenCalledOnce();
+    const manual = vi.mocked(fetchEvents).mock.calls.filter(([, , m]) => m);
+    expect(manual).toHaveLength(1);
   });
 
   it("reports broken markers without writing", async () => {

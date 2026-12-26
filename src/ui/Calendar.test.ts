@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultSettings } from "src/settings";
 
 import Calendar from "./Calendar.svelte";
-import { settings } from "./stores";
+import { selectedDate, settings } from "./stores";
 
 const MINUTE = 60 * 1000;
 
@@ -31,6 +31,7 @@ describe("Calendar", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     settings.set(defaultSettings);
+    selectedDate.set(null);
   });
 
   it("moves to the new month at midnight", async () => {
@@ -88,5 +89,62 @@ describe("Calendar", () => {
     expect(target.querySelector(".calget-calendar")).not.toBeNull();
     expect(target.querySelector("#calendar-container")).toBeNull();
     calendar.$destroy();
+  });
+
+  describe("grid", () => {
+    const focused = () =>
+      (document.activeElement as HTMLElement | null)?.dataset.date;
+    const press = async (key: string) => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true })
+      );
+      await tick();
+      await tick();
+    };
+
+    beforeEach(() => {
+      vi.setSystemTime(new Date(2026, 11, 27, 10));
+    });
+
+    it("has one tab stop and marks today and the picked day", async () => {
+      selectedDate.set(window.moment("2026-12-10"));
+      const { calendar, target } = mount();
+      await tick();
+      const stops = target.querySelectorAll<HTMLElement>('.day[tabindex="0"]');
+      expect([...stops].map((el) => el.dataset.date)).toEqual(["2026-12-10"]);
+      expect(
+        target.querySelector<HTMLElement>('[aria-current="date"]')?.dataset.date
+      ).toBe("2026-12-27");
+      expect(
+        target.querySelector('[aria-selected="true"] .day')?.ariaLabel ??
+          target
+            .querySelector('[aria-selected="true"] .day')
+            ?.getAttribute("aria-label")
+      ).toBe("Thursday, 10 December 2026");
+      calendar.$destroy();
+    });
+
+    it("moves with the arrow keys, across months too", async () => {
+      const { calendar, target, title } = mount();
+      target.querySelector<HTMLElement>('.day[tabindex="0"]')?.focus();
+      expect(focused()).toBe("2026-12-27");
+      await press("ArrowDown");
+      expect(focused()).toBe("2027-01-03");
+      expect(title()).toBe("Jan 2027");
+      await press("PageUp");
+      expect(focused()).toBe("2026-12-03");
+      await press("End");
+      expect(focused()).toBe("2026-12-05");
+      calendar.$destroy();
+    });
+
+    it("keeps the focus when the calendar refreshes", async () => {
+      const { calendar, target } = mount();
+      target.querySelector<HTMLElement>('.day[tabindex="0"]')?.focus();
+      calendar.tick();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(focused()).toBe("2026-12-27");
+      calendar.$destroy();
+    });
   });
 });

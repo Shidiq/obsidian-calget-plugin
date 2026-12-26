@@ -4,10 +4,9 @@
   import type { Moment } from "moment";
   import { onDestroy } from "svelte";
 
-  import { canReadCalendar } from "src/agenda/helper";
-  import { refreshAgenda } from "src/agenda/sync";
   import type { ISettings } from "src/settings";
 
+  import AgendaList from "./AgendaList.svelte";
   import CalendarBase from "./calendar/Calendar.svelte";
   import { configureGlobalMomentLocale } from "./calendar/localization";
   import type { ICalendarSource } from "./calendar/types";
@@ -15,7 +14,7 @@
   import {
     activeFile,
     dailyNotes,
-    refreshing,
+    selectedDate,
     settings,
     weeklyNotes,
   } from "./stores";
@@ -25,6 +24,7 @@
 
   $: today = getToday($settings);
   $: follow(today);
+  $: pickedDate = $selectedDate ?? today;
 
   export let displayedMonth: Moment = previousToday;
   export let sources: ICalendarSource[];
@@ -61,30 +61,21 @@
   });
 </script>
 
-<CalendarBase
-  {sources}
-  {today}
-  {onHoverDay}
-  {onHoverWeek}
-  {onContextMenuDay}
-  {onContextMenuWeek}
-  {onClickDay}
-  {onClickWeek}
-  bind:displayedMonth
-  localeData={today.localeData()}
-  selectedId={$activeFile}
-  showWeekNums={$settings.showWeeklyNote}
-/>
-
-{#if canReadCalendar()}
-  <button class="refresh" disabled={$refreshing} on:click={refreshAgenda}>
-    {$refreshing ? "Mengambil agenda…" : "Refresh agenda"}
-  </button>
-{/if}
-
-<style>
-  .refresh {
-    margin: 0.5em 8px;
-    width: calc(100% - 16px);
-  }
-</style>
+<div class="calget-calendar">
+  <CalendarBase
+    {sources}
+    {today}
+    {onHoverDay}
+    {onHoverWeek}
+    {onContextMenuDay}
+    {onContextMenuWeek}
+    {onClickDay}
+    {onClickWeek}
+    bind:displayedMonth
+    localeData={today.localeData()}
+    selectedDate={pickedDate}
+    selectedId={$activeFile}
+    showWeekNums={$settings.showWeeklyNote}
+  />
+  <AgendaList date={pickedDate} {today} />
+</div>

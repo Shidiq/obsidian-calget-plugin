@@ -3,13 +3,14 @@
 <!-- From obsidian-calendar-ui 0.3.12 by Liam Cain (MIT, see LICENSE here). -->
 <script lang="ts">
   import type { Locale, Moment } from "moment";
+  import { tick } from "svelte";
 
   import Day from "./Day.svelte";
   import Nav from "./Nav.svelte";
   import WeekNum from "./WeekNum.svelte";
   import { getDailyMetadata, getWeeklyMetadata } from "./metadata";
   import type { ICalendarSource, IMonth } from "./types";
-  import { getDaysOfWeek, getMonth, isWeekend } from "./utils";
+  import { getDaysOfWeek, getMonth, moveByKey } from "./utils";
 
   // Localization
   export let localeData: Locale;
@@ -27,6 +28,8 @@
 
   // External sources (All optional)
   export let sources: ICalendarSource[] = [];
+  export let selectedDate: Moment;
+  /** The id of the active note, for the week numbers. */
   export let selectedId: string | null;
 
   // Override-able local state
@@ -36,11 +39,32 @@
   let month: IMonth;
   let daysOfWeek: string[];
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let isMobile = (window.app as any).isMobile;
+  let grid: HTMLTableElement;
+  let focusedDate: Moment | null = null;
 
   $: month = getMonth(displayedMonth, localeData);
   $: daysOfWeek = getDaysOfWeek(today, localeData);
+
+  // A click moves the keyboard's place along with it
+  $: selectedDate, (focusedDate = null);
+  $: tabDate =
+    [focusedDate, selectedDate, today].find((date) =>
+      date?.isSame(displayedMonth, "month")
+    ) ?? displayedMonth.clone().startOf("month");
+
+  async function onKeydown(date: Moment, event: KeyboardEvent) {
+    const target = moveByKey(date, event.key);
+    if (!target || event.metaKey || event.ctrlKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    if (!target.isSame(displayedMonth, "month")) {
+      displayedMonth = target;
+    }
+    focusedDate = target;
+    await tick();
+    grid.querySelector<HTMLElement>('[role="gridcell"] [tabindex="0"]')?.focus();
+  }
 
   // Exports
   export function incrementDisplayedMonth() {
@@ -56,109 +80,69 @@
   }
 </script>
 
-<div class="calget-calendar" class:is-mobile="{isMobile}">
-  <Nav
-    today="{today}"
-    displayedMonth="{displayedMonth}"
-    incrementDisplayedMonth="{incrementDisplayedMonth}"
-    decrementDisplayedMonth="{decrementDisplayedMonth}"
-    resetDisplayedMonth="{resetDisplayedMonth}"
-  />
-  <table class="calendar">
-    <colgroup>
+<Nav
+  {today}
+  {displayedMonth}
+  {incrementDisplayedMonth}
+  {decrementDisplayedMonth}
+  {resetDisplayedMonth}
+/>
+<table class="calendar" role="grid" aria-label="Kalender" bind:this={grid}>
+  <thead>
+    <tr>
       {#if showWeekNums}
-        <col />
+        <th scope="col">Pkn</th>
       {/if}
-      {#each month[1].days as date}
-        <col class:weekend="{isWeekend(date)}" />
+      {#each daysOfWeek as dayOfWeek}
+        <th scope="col">{dayOfWeek}</th>
       {/each}
-    </colgroup>
-    <thead>
+    </tr>
+  </thead>
+  <tbody>
+    {#each month as week (week.weekNum)}
       <tr>
         {#if showWeekNums}
-          <th>Pkn</th>
+          <WeekNum
+            {...week}
+            metadata={getWeeklyMetadata(sources, week.days[0], today)}
+            onClick={onClickWeek}
+            onContextMenu={onContextMenuWeek}
+            onHover={onHoverWeek}
+            {selectedId}
+          />
         {/if}
-        {#each daysOfWeek as dayOfWeek}
-          <th>{dayOfWeek}</th>
+        {#each week.days as day (day.format())}
+          <Day
+            date={day}
+            {today}
+            {displayedMonth}
+            {selectedDate}
+            {tabDate}
+            {onKeydown}
+            onClick={onClickDay}
+            onContextMenu={onContextMenuDay}
+            onHover={onHoverDay}
+            metadata={getDailyMetadata(sources, day, today)}
+          />
         {/each}
       </tr>
-    </thead>
-    <tbody>
-      {#each month as week (week.weekNum)}
-        <tr>
-          {#if showWeekNums}
-            <WeekNum
-              {...week}
-              metadata="{getWeeklyMetadata(sources, week.days[0], today)}"
-              onClick="{onClickWeek}"
-              onContextMenu="{onContextMenuWeek}"
-              onHover="{onHoverWeek}"
-              selectedId="{selectedId}"
-            />
-          {/if}
-          {#each week.days as day (day.format())}
-            <Day
-              date="{day}"
-              today="{today}"
-              displayedMonth="{displayedMonth}"
-              onClick="{onClickDay}"
-              onContextMenu="{onContextMenuDay}"
-              onHover="{onHoverDay}"
-              metadata="{getDailyMetadata(sources, day, today)}"
-              selectedId="{selectedId}"
-            />
-          {/each}
-        </tr>
-      {/each}
-    </tbody>
-  </table>
-</div>
+    {/each}
+  </tbody>
+</table>
 
 <style>
-  .calget-calendar {
-    --color-background-heading: transparent;
-    --color-background-day: transparent;
-    --color-background-weeknum: transparent;
-    --color-background-weekend: transparent;
-
-    --color-dot: var(--text-muted);
-    --color-arrow: var(--text-muted);
-    --color-button: var(--text-muted);
-
-    --color-text-title: var(--text-normal);
-    --color-text-heading: var(--text-muted);
-    --color-text-day: var(--text-normal);
-    --color-text-today: var(--interactive-accent);
-    --color-text-weeknum: var(--text-muted);
-  }
-
-  .calget-calendar {
-    padding: 0 8px;
-  }
-
-  .calget-calendar.is-mobile {
-    padding: 0;
-  }
-
-  th {
-    text-align: center;
-  }
-
-  .weekend {
-    background-color: var(--color-background-weekend);
-  }
-
   .calendar {
     border-collapse: collapse;
+    table-layout: fixed;
     width: 100%;
   }
 
   th {
-    background-color: var(--color-background-heading);
-    color: var(--color-text-heading);
-    font-size: 0.6em;
-    letter-spacing: 1px;
-    padding: 4px;
-    text-transform: uppercase;
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+    font-weight: var(--font-normal);
+    overflow: hidden;
+    padding: var(--size-4-1) 0;
+    text-align: center;
   }
 </style>

@@ -96,11 +96,27 @@ export function writeAgendaBlock(
   return { kind: "write", content: content + gap + heading + eol + block + eol };
 }
 
+/** The offsets of an intact block, markers included, or null. */
+function findBlock(content: string): [from: number, to: number] | null {
+  const from = content.indexOf(START);
+  const end = content.indexOf(END, from);
+  return from < 0 || end < 0 ? null : [from, end + END.length];
+}
+
 /** The note without its agenda, which is not the user's own writing. */
 export function stripAgendaBlock(content: string): string {
-  const from = content.indexOf(START);
-  const to = content.indexOf(END, from);
-  return from < 0 || to < 0
-    ? content
-    : content.slice(0, from) + content.slice(to + END.length);
+  const block = findBlock(content);
+  return block ? content.slice(0, block[0]) + content.slice(block[1]) : content;
+}
+
+/** The lines of the note's agenda block, or null if it has none. */
+export function readAgendaBlock(content: string): string[] | null {
+  const block = findBlock(content);
+  return (
+    block &&
+    content
+      .slice(block[0] + START.length, block[1] - END.length)
+      .split(/\r?\n/)
+      .filter((line) => line.trim())
+  );
 }

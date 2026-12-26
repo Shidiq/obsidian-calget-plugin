@@ -2,6 +2,12 @@ import type { Moment } from "moment";
 
 import type { ICalendarSource, IDayMetadata } from "./types";
 
+export const EMPTY_METADATA: Required<IDayMetadata> = {
+  classes: [],
+  dataAttributes: {},
+  dots: [],
+};
+
 async function metadataReducer(
   promisedMetadata: (Promise<IDayMetadata> | undefined)[]
 ): Promise<Required<IDayMetadata>> {

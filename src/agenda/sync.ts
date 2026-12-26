@@ -6,8 +6,10 @@ import { get } from "svelte/store";
 import { dailyNotes, refreshing, selectedDate, settings } from "src/ui/stores";
 
 import { type BlockResult, writeAgendaBlock } from "./block";
-import { formatAgenda } from "./format";
-import { canReadCalendar, describeError, fetchEvents } from "./helper";
+import { fetchAgenda } from "./fetch";
+import { toAgendaLines } from "./format";
+import { canReadCalendar, describeError } from "./helper";
+import { showAgenda } from "./panel";
 
 const BROKEN_MARKERS =
   "CalGet: penanda agenda di note ini tidak lengkap atau ganda, jadi tidak ada yang ditulis. Perbaiki atau hapus baris %% calget:… %% lalu coba lagi.";
@@ -85,11 +87,7 @@ async function updateAgenda(
 ): Promise<BlockResult["kind"]> {
   const { vault } = window.app;
   const options = get(settings);
-  const events = await fetchEvents(date, options.agendaCalendars, isManual);
-  const lines = formatAgenda(events, date, {
-    showLocation: options.agendaShowLocation,
-    showCalendar: options.agendaShowCalendar,
-  });
+  const lines = toAgendaLines(await fetchAgenda(date, isManual));
   const write = (content: string) =>
     writeAgendaBlock(content, lines, {
       heading: options.agendaHeading,
@@ -145,15 +143,19 @@ export async function fillAgenda(
 }
 
 /** The active daily note, or else the one for the date picked in the calendar. */
-function getRefreshTarget(): { file: TFile | null; date: Moment | null } {
+function getRefreshTarget(): { file: TFile | null; date: Moment } {
   dailyNotes.reindex();
   const notes = get(dailyNotes);
   const active = window.app.workspace.getActiveFile();
-  if (active && Object.values(notes).includes(active)) {
-    return { file: active, date: getDateFromFile(active, "day") };
+  const activeDate =
+    active && Object.values(notes).includes(active)
+      ? getDateFromFile(active, "day")
+      : null;
+  if (activeDate) {
+    return { file: active, date: activeDate };
   }
-  const date = get(selectedDate);
-  return { file: date && getDailyNote(date, notes), date };
+  const date = get(selectedDate) ?? window.moment();
+  return { file: getDailyNote(date, notes), date };
 }
 
 export async function refreshAgenda(): Promise<void> {
@@ -161,18 +163,16 @@ export async function refreshAgenda(): Promise<void> {
     return;
   }
   const { file, date } = getRefreshTarget();
-  if (!date) {
-    new Notice("CalGet: pilih tanggal di kalender dulu.");
-    return;
-  }
   const label = date.format("D MMM YYYY");
-  if (!file) {
-    new Notice(`CalGet: belum ada daily note untuk ${label}.`);
-    return;
-  }
-
   refreshing.set(true);
   try {
+    if (!file) {
+      await fetchAgenda(date, true);
+      new Notice(
+        `CalGet: belum ada daily note untuk ${label}, jadi agenda hanya tampil di panel.`
+      );
+      return;
+    }
     const kind = await enqueue(file, () => updateAgenda(file, date, true));
     new Notice(
       {
@@ -182,9 +182,10 @@ export async function refreshAgenda(): Promise<void> {
       }[kind]
     );
   } catch (err) {
-    console.error(`[CalGet] Refresh failed for '${file.path}'`, err);
+    console.error(`[CalGet] Refresh failed for ${label}`, err);
     new Notice(`CalGet: gagal memperbarui agenda ${label}: ${describeError(err)}`);
   } finally {
     refreshing.set(false);
+    void showAgenda(get(selectedDate) ?? window.moment());
   }
 }

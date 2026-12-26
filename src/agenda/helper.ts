@@ -24,7 +24,8 @@ export class HelperError extends Error {
 
 /** Only a Mac has Calendar.app and can run the helper. */
 export function canReadCalendar(): boolean {
-  return Platform.isDesktopApp && Platform.isMacOS;
+  // Mobile emulation counts as a desktop app, but blocks Node modules.
+  return Platform.isDesktopApp && Platform.isMacOS && !Platform.isMobile;
 }
 
 export function parseHelperOutput<T>(

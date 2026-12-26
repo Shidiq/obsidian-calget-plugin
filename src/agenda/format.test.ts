@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { formatAgenda, type IAgendaEvent, withoutLinks } from "./format";
+import {
+  fromAgendaLines,
+  type IAgendaEvent,
+  toAgendaItems,
+  toAgendaLines,
+  withoutLinks,
+} from "./format";
 
 const OPTIONS = { showLocation: true, showCalendar: false };
 
@@ -12,15 +18,16 @@ function event(overrides: Partial<IAgendaEvent>): IAgendaEvent {
     allDay: false,
     location: "",
     calendar: "Kerja",
+    color: "",
     status: "confirmed",
     ...overrides,
   };
 }
 
 const format = (events: Partial<IAgendaEvent>[], day = "2026-12-27") =>
-  formatAgenda(events.map(event), window.moment(day), OPTIONS);
+  toAgendaLines(toAgendaItems(events.map(event), window.moment(day), OPTIONS));
 
-describe("formatAgenda", () => {
+describe("agenda lines", () => {
   it("puts all-day events first, then sorts by start time", () => {
     expect(
       format([
@@ -130,9 +137,35 @@ describe("formatAgenda", () => {
   it("follows the location and calendar options", () => {
     const events = [event({ location: "Ruang 1" })];
     const day = window.moment("2026-12-27");
-    expect(
-      formatAgenda(events, day, { showLocation: false, showCalendar: true })
-    ).toEqual(["- 09:00–10:30 **Rapat** · Kerja"]);
+    const options = { showLocation: false, showCalendar: true };
+    expect(toAgendaLines(toAgendaItems(events, day, options))).toEqual(["- 09:00–10:30 **Rapat** · Kerja"]);
+  });
+});
+
+describe("fromAgendaLines", () => {
+  it("reads back what was written", () => {
+    const items = toAgendaItems(
+      [
+        event({ title: "a*b [x] 50%% \\\\ (y)", location: "R. (2) #1" }),
+        event({ start: "2026-12-26T22:00:00" }),
+      ],
+      window.moment("2026-12-27"),
+      { showLocation: true, showCalendar: true }
+    );
+    expect(fromAgendaLines(toAgendaLines(items))).toEqual(items);
+  });
+
+  it("reads all-day events and an empty agenda", () => {
+    expect(fromAgendaLines(["- Sepanjang hari: Libur \\#1"])).toEqual([
+      expect.objectContaining({ time: "Sepanjang hari", title: "Libur #1" }),
+    ]);
+    expect(fromAgendaLines(["- Tidak ada agenda"])).toEqual([]);
+  });
+
+  it("shows a line it does not understand as it is", () => {
+    expect(fromAgendaLines(["- catatan bebas"])).toEqual([
+      expect.objectContaining({ time: "", title: "catatan bebas" }),
+    ]);
   });
 });
 
