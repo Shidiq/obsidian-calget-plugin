@@ -1,6 +1,8 @@
 import type momentType from "moment";
 import { type App, Plugin } from "obsidian";
 
+import { canReadCalendar } from "./agenda/helper";
+import { refreshAgenda } from "./agenda/sync";
 import { VIEW_TYPE_CALENDAR } from "./constants";
 import {
   appHasPeriodicNotesPluginLoaded,
@@ -57,6 +59,20 @@ export default class CalendarPlugin extends Plugin {
       id: "reveal-active-note",
       name: "Tampilkan note aktif di kalender",
       callback: async () => (await this.getView(true))?.revealActiveNote(),
+    });
+
+    this.addCommand({
+      id: "refresh-agenda",
+      name: "Refresh agenda",
+      checkCallback: (checking) => {
+        if (!canReadCalendar()) {
+          return false;
+        }
+        if (!checking) {
+          void refreshAgenda();
+        }
+        return true;
+      },
     });
 
     await this.loadOptions();

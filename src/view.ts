@@ -18,6 +18,7 @@ import {
 } from "obsidian-daily-notes-interface";
 import { get } from "svelte/store";
 
+import { fillAgenda } from "src/agenda/sync";
 import { TRIGGER_ON_OPEN, VIEW_TYPE_CALENDAR } from "src/constants";
 import { tryToCreateNote } from "src/io/createNote";
 import {
@@ -35,7 +36,13 @@ import {
   tasksSource,
   wordCountSource,
 } from "./ui/sources";
-import { activeFile, dailyNotes, settings, weeklyNotes } from "./ui/stores";
+import {
+  activeFile,
+  dailyNotes,
+  selectedDate,
+  settings,
+  weeklyNotes,
+} from "./ui/stores";
 
 const getDailyFormat = () =>
   getDailyNoteSettings().format || DEFAULT_DAILY_NOTE_FORMAT;
@@ -247,7 +254,12 @@ export default class CalendarView extends ItemView {
   }
 
   private updateActiveFile(): void {
-    activeFile.setFile(this.app.workspace.getActiveFile());
+    const file = this.app.workspace.getActiveFile();
+    activeFile.setFile(file);
+    const date = file && getDateFromFile(file, "day");
+    if (date) {
+      selectedDate.set(date);
+    }
     this.calendar?.tick();
   }
 
@@ -289,9 +301,11 @@ export default class CalendarView extends ItemView {
     date: Moment,
     inNewSplit: boolean
   ): Promise<void> {
+    selectedDate.set(date);
     const existingFile = getDailyNote(date, get(dailyNotes));
     if (existingFile) {
       await this.openNote(existingFile, inNewSplit);
+      await fillAgenda(existingFile, date, false);
       return;
     }
     await tryToCreateNote(
@@ -303,7 +317,10 @@ export default class CalendarView extends ItemView {
       date,
       inNewSplit,
       this.settings,
-      (file) => activeFile.setFile(file)
+      (file) => {
+        activeFile.setFile(file);
+        void fillAgenda(file, date, true);
+      }
     );
   }
 

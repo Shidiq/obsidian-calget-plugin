@@ -4,6 +4,7 @@ import type { ICalendarSource, IDayMetadata, IDot } from "src/ui/calendar/types"
 import { getDailyNote, getWeeklyNote } from "obsidian-daily-notes-interface";
 import { get } from "svelte/store";
 
+import { stripAgendaBlock } from "src/agenda/block";
 import { DEFAULT_WORDS_PER_DOT } from "src/constants";
 
 import { dailyNotes, settings, weeklyNotes } from "../stores";
@@ -18,7 +19,7 @@ export async function getWordLengthAsDots(note: TFile): Promise<number> {
   }
   const fileContents = await window.app.vault.cachedRead(note);
 
-  const wordCount = getWordCount(fileContents);
+  const wordCount = getWordCount(stripAgendaBlock(fileContents));
   const numDots = wordCount / wordsPerDot;
   return clamp(Math.floor(numDots), 1, NUM_MAX_DOTS);
 }

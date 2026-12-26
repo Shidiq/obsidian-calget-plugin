@@ -1,3 +1,4 @@
+import type { Moment } from "moment";
 import type { TFile } from "obsidian";
 import { getAllDailyNotes } from "obsidian-daily-notes-interface";
 import { writable } from "svelte/store";
@@ -68,3 +69,9 @@ function createSelectedFileStore() {
 }
 
 export const activeFile = createSelectedFileStore();
+
+/** The day last picked in the calendar or opened as a daily note. */
+export const selectedDate = writable<Moment | null>(null);
+
+/** Whether a manual agenda refresh is running. */
+export const refreshing = writable(false);

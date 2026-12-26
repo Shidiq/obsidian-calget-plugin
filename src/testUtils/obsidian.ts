@@ -40,7 +40,11 @@ export class TFile extends TAbstractFile {
 export class TFolder extends TAbstractFile {
   children: TAbstractFile[] = [];
 }
-export class FileView extends ItemView {}
+export class MarkdownView extends ItemView {
+  file: TFile | null = null;
+  save = vi.fn(async () => {});
+}
+export const Platform = { isDesktopApp: true, isMacOS: true };
 export class Plugin extends Component {}
 export class PluginSettingTab {}
 export class Setting {}

@@ -38,6 +38,8 @@ export function createApp(): App {
           ? root
           : (root.children.find((file) => file.path === path) ?? null),
       cachedRead: vi.fn(async () => ""),
+      offref: (ref: { off: () => void }) => ref.off(),
+      process: vi.fn(),
       create: vi.fn(async (path: string) => {
         const file = createFile(path.replace(/\.md$/, ""));
         root.children.push(file);
@@ -49,10 +51,9 @@ export function createApp(): App {
       ...createEvents(),
       layoutReady: true,
       onLayoutReady: (cb: () => void) => cb(),
-      activeLeaf: null,
+      iterateAllLeaves: vi.fn(),
       getActiveFile: vi.fn(() => null),
       getLeaf: vi.fn(() => leaf),
-      getUnpinnedLeaf: vi.fn(() => leaf),
     },
     metadataCache: { getFileCache: () => null },
     foldManager: { save: vi.fn(), load: vi.fn() },

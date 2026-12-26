@@ -4,13 +4,21 @@
   import type { Moment } from "moment";
   import { onDestroy } from "svelte";
 
+  import { canReadCalendar } from "src/agenda/helper";
+  import { refreshAgenda } from "src/agenda/sync";
   import type { ISettings } from "src/settings";
 
   import CalendarBase from "./calendar/Calendar.svelte";
   import { configureGlobalMomentLocale } from "./calendar/localization";
   import type { ICalendarSource } from "./calendar/types";
   import { followToday } from "./calendar/utils";
-  import { activeFile, dailyNotes, settings, weeklyNotes } from "./stores";
+  import {
+    activeFile,
+    dailyNotes,
+    refreshing,
+    settings,
+    weeklyNotes,
+  } from "./stores";
 
   let today: Moment;
   let previousToday = window.moment();
@@ -67,3 +75,16 @@
   selectedId={$activeFile}
   showWeekNums={$settings.showWeeklyNote}
 />
+
+{#if canReadCalendar()}
+  <button class="refresh" disabled={$refreshing} on:click={refreshAgenda}>
+    {$refreshing ? "Mengambil agenda…" : "Refresh agenda"}
+  </button>
+{/if}
+
+<style>
+  .refresh {
+    margin: 0.5em 8px;
+    width: calc(100% - 16px);
+  }
+</style>
