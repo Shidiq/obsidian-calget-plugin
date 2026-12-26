@@ -18,6 +18,11 @@ Pakai vault uji, bukan vault utama. Buat dulu sebuah event contoh di Calendar.ap
 - [ ] Agenda sepekan sama dengan Calendar.app, termasuk event berulang, event sepanjang hari, dan event lintas hari.
 - [ ] Bila memakai Templater: template tetap terisi lengkap di note baru.
 
+### Note event
+
+- [ ] Klik event di panel: note dibuat dengan properti `parent` yang menaut ke daily note hari itu.
+- [ ] Klik lagi event yang sama, juga setelah note dipindah folder: note yang sama terbuka.
+
 ### Refresh
 
 - [ ] Ubah jam event contoh di Calendar.app, buka note tanggal itu, lalu tekan refresh. Jam di note dan panel ikut berubah.

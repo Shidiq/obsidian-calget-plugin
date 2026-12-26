@@ -1,4 +1,3 @@
-import type { Moment } from "moment";
 import { Notice, type TFile } from "obsidian";
 
 import type { ISettings } from "src/settings";
@@ -6,26 +5,23 @@ import { createConfirmationDialog } from "src/ui/modal";
 
 interface INoteKind {
   title: string;
-  format: string;
-  create: (date: Moment) => Promise<TFile | undefined>;
+  filename: string;
+  create: () => Promise<TFile | undefined>;
 }
 
 /**
- * Create the note for a given date and open it, asking first if the user
+ * Create a note and open it, asking first if the user
  * wants that.
  */
 export async function tryToCreateNote(
-  kind: INoteKind,
-  date: Moment,
+  { title, filename, create }: INoteKind,
   inNewSplit: boolean,
   settings: ISettings,
   cb?: (newFile: TFile) => void
 ): Promise<void> {
-  const filename = date.format(kind.format);
-
   const createFile = async () => {
     try {
-      const note = await kind.create(date);
+      const note = await create();
       if (!note) {
         // `create` has already told the user why.
         return;
@@ -45,7 +41,7 @@ export async function tryToCreateNote(
       cta: "Buat",
       onAccept: createFile,
       text: `File ${filename} belum ada. Buat sekarang?`,
-      title: kind.title,
+      title,
     });
   } else {
     await createFile();

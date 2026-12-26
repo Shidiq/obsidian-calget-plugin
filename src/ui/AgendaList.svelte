@@ -5,12 +5,15 @@
   import { canReadCalendar } from "src/agenda/helper";
   import { agendaPanel, showAgenda } from "src/agenda/panel";
   import { refreshAgenda } from "src/agenda/sync";
+  import { openEventNote } from "src/io/eventNote";
 
+  import { isMetaPressed, uniqueId } from "./calendar/utils";
   import { refreshing, selectedDate, settings } from "./stores";
 
   export let date: Moment;
   export let today: Moment;
 
+  const headingId = uniqueId();
   const isMac = canReadCalendar();
   const icon = (el: HTMLElement) => setIcon(el, "refresh-cw");
 
@@ -35,9 +38,9 @@
   $: heading = date.clone().locale(today.locale()).format("dddd, D MMM");
 </script>
 
-<section class="agenda" aria-label="Agenda" aria-busy={isBusy}>
+<section class="agenda" aria-labelledby={headingId} aria-busy={isBusy}>
   <header>
-    <h4>{heading}</h4>
+    <h4 id={headingId}>{heading}</h4>
     {#if isMac}
       <button
         type="button"
@@ -55,15 +58,22 @@
     <ul>
       {#each panel.items as { time, title, location, calendar, color }}
         <li style:--calget-color={color || null}>
-          {#if time}
-            <span class="time">{time}</span>
-          {/if}
-          <span class="title">{title}</span>
-          {#if location || calendar}
-            <span class="detail">
-              {[location, calendar].filter(Boolean).join(" · ")}
-            </span>
-          {/if}
+          <button
+            type="button"
+            class="clickable-icon item"
+            on:click={(e) =>
+              openEventNote(title, window.moment(panel.day), isMetaPressed(e))}
+          >
+            {#if time}
+              <span class="time">{time}</span>
+            {/if}
+            <span class="title">{title}</span>
+            {#if location || calendar}
+              <span class="detail">
+                {[location, calendar].filter(Boolean).join(" · ")}
+              </span>
+            {/if}
+          </button>
         </li>
       {/each}
     </ul>
@@ -113,13 +123,28 @@
 
   li {
     border-left: 3px solid var(--calget-color, var(--background-modifier-border));
-    display: flex;
+    margin: 0 0 var(--size-4-2) var(--size-4-1);
+  }
+
+  .item {
+    align-items: flex-start;
+    border-radius: 0 var(--radius-s) var(--radius-s) 0;
     flex-direction: column;
     font-size: var(--font-ui-small);
     line-height: var(--line-height-tight);
-    margin: 0 0 var(--size-4-3) var(--size-4-1);
     overflow-wrap: anywhere;
-    padding-left: var(--size-4-2);
+    padding: var(--size-2-1) var(--size-4-2);
+    text-align: left;
+    white-space: normal;
+    width: 100%;
+  }
+
+  .item:hover {
+    background-color: var(--background-modifier-hover);
+  }
+
+  :global(.is-mobile) .item {
+    min-height: 44px;
   }
 
   .time,
@@ -146,6 +171,7 @@
     color: var(--text-error);
   }
 
+  .item:focus-visible,
   .refresh:focus-visible {
     box-shadow: 0 0 0 2px var(--background-primary),
       0 0 0 4px var(--text-normal);

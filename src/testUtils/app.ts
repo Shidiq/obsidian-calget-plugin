@@ -55,7 +55,12 @@ export function createApp(): App {
       getActiveFile: vi.fn(() => null),
       getLeaf: vi.fn(() => leaf),
     },
-    metadataCache: { getFileCache: () => null },
+    metadataCache: {
+      getFileCache: () => null,
+      getFirstLinkpathDest: vi.fn(() => null),
+      fileToLinktext: vi.fn((file: TFile) => file.basename),
+    },
+    fileManager: { getNewFileParent: () => ({ path: "Proyek" }) },
     foldManager: { save: vi.fn(), load: vi.fn() },
     internalPlugins: {
       plugins: { "daily-notes": { enabled: true } },

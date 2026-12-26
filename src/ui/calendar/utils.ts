@@ -18,6 +18,16 @@ export function getStartOfWeek(days: Moment[]): Moment {
   return days[0].weekday(0);
 }
 
+let lastId = 0;
+
+/**
+ * For `aria-labelledby`. Obsidian shows a tooltip for every `aria-label`,
+ * which is a nuisance on something as large as the grid or the list.
+ */
+export function uniqueId(): string {
+  return `calget-${++lastId}`;
+}
+
 /**
  * The month to display after `today` changes. The calendar follows along if it
  * was showing the current month, and stays put if the user is browsing.

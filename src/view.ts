@@ -284,13 +284,13 @@ export default class CalendarView extends ItemView {
       await this.openNote(existingFile, inNewSplit);
       return;
     }
+    const startOfWeek = date.clone().startOf("week");
     await tryToCreateNote(
       {
         title: "Weekly note baru",
-        format: getWeeklyNoteSettings().format,
-        create: createWeeklyNote,
+        filename: startOfWeek.format(getWeeklyNoteSettings().format),
+        create: () => createWeeklyNote(startOfWeek),
       },
-      date.clone().startOf("week"),
       inNewSplit,
       this.settings,
       (file) => activeFile.setFile(file)
@@ -311,10 +311,9 @@ export default class CalendarView extends ItemView {
     await tryToCreateNote(
       {
         title: "Daily note baru",
-        format: getDailyFormat(),
-        create: createDailyNote,
+        filename: date.format(getDailyFormat()),
+        create: () => createDailyNote(date),
       },
-      date,
       inNewSplit,
       this.settings,
       (file) => {

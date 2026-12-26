@@ -5,6 +5,7 @@
 
   export let displayedMonth: Moment;
   export let today: Moment;
+  export let titleId: string;
 
   export let resetDisplayedMonth: () => void;
   export let incrementDisplayedMonth: () => void;
@@ -15,7 +16,7 @@
 </script>
 
 <div class="nav">
-  <h3 class="title" aria-live="polite">
+  <h3 id={titleId} class="title" aria-live="polite">
     <span class="month">{title.format("MMM")}</span>
     <span class="year">{title.format("YYYY")}</span>
   </h3>

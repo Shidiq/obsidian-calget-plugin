@@ -10,7 +10,7 @@
   import WeekNum from "./WeekNum.svelte";
   import { getDailyMetadata, getWeeklyMetadata } from "./metadata";
   import type { ICalendarSource, IMonth } from "./types";
-  import { getDaysOfWeek, getMonth, moveByKey } from "./utils";
+  import { getDaysOfWeek, getMonth, moveByKey, uniqueId } from "./utils";
 
   // Localization
   export let localeData: Locale;
@@ -39,6 +39,7 @@
   let month: IMonth;
   let daysOfWeek: string[];
 
+  const titleId = uniqueId();
   let grid: HTMLTableElement;
   let focusedDate: Moment | null = null;
 
@@ -81,13 +82,14 @@
 </script>
 
 <Nav
+  {titleId}
   {today}
   {displayedMonth}
   {incrementDisplayedMonth}
   {decrementDisplayedMonth}
   {resetDisplayedMonth}
 />
-<table class="calendar" role="grid" aria-label="Kalender" bind:this={grid}>
+<table class="calendar" role="grid" aria-labelledby={titleId} bind:this={grid}>
   <thead>
     <tr>
       {#if showWeekNums}

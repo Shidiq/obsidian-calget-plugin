@@ -86,6 +86,16 @@ Tulisan Anda di sini.
 - Untuk tanggal yang sudah lewat, klik biasa tidak menghapus event yang sudah tercatat bila Calendar kini kosong. Hanya refresh yang menghapusnya.
 - Note baru ditunggu sekitar satu detik sebelum diisi, supaya Templater sempat bekerja.
 
+**Note untuk satu event:** klik event di daftar agenda pada panel. CalGet membuka note bernama `2026-12-22 Rapat Prodi`, atau membuatnya bila belum ada, dengan properti yang menaut ke daily note hari itu:
+
+```yaml
+parent: "[[2026-12-22]]"
+```
+
+- Note baru ditaruh sesuai setelan Obsidian, **Files and links → Default location for new notes**.
+- Note boleh dipindah ke folder lain. Bila namanya diubah atau judul event berganti, klik berikutnya membuat note baru.
+- Dua event berjudul sama di hari yang sama memakai satu note.
+
 **Refresh** tersedia sebagai tombol di panel dan command `CalGet: Refresh agenda`. Targetnya daily note yang aktif. Bila tidak ada, tanggal yang dipilih di kalender. Refresh meminta akun kalender menyinkronkan diri dan menunggu paling lama tiga detik. Refresh tidak pernah membuat note baru.
 
 **Yang masuk ke vault** hanya jam, judul, serta lokasi dan nama kalender bila diaktifkan. Catatan event dan daftar peserta tidak dibaca. Tautan di judul dan lokasi, misalnya Zoom, dibuang.
@@ -101,7 +111,7 @@ Tekan `Tab` sampai fokus masuk ke grid.
 | `Page Up`, `Page Down` | Sebulan |
 | `Enter` | Buka daily note |
 
-Klik dengan `Cmd` membuka note di split baru. Tahan `Cmd` sambil mengarahkan kursor untuk melihat pratinjau.
+Klik tanggal atau event dengan `Cmd` membuka note di split baru. Tahan `Cmd` sambil mengarahkan kursor untuk melihat pratinjau.
 
 ## Troubleshooting
 
