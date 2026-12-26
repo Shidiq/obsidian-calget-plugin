@@ -1,202 +1,135 @@
-# obsidian-calendar-plugin
+# CalGet
 
-This plugin for [Obsidian](https://obsidian.md/) creates a simple Calendar view for visualizing and navigating between your daily notes.
+Plugin Obsidian pribadi: kalender yang membuka daily note dan menuliskan agenda hari itu dari macOS Calendar.
 
-![screenshot-full](https://raw.githubusercontent.com/liamcain/obsidian-calendar-plugin/master/images/screenshot-full.png)
+Klik sebuah tanggal, dan daily note tanggal itu terbuka (dibuat bila belum ada) dengan daftar event di dalamnya. Tombol refresh menarik perubahan terbaru.
 
-## Usage
+CalGet berbasis [obsidian-calendar-plugin](https://github.com/liamcain/obsidian-calendar-plugin) dan [obsidian-calendar-ui](https://github.com/liamcain/obsidian-calendar-ui) karya Liam Cain (MIT). Fitur aslinya tetap ada: titik jumlah kata, titik tugas, tag, nomor pekan, weekly note, hover preview, menu klik kanan, dan integrasi Periodic Notes. Id-nya berbeda, jadi keduanya bisa dipasang bersamaan.
 
-After enabling the plugin in the settings menu, you should see the calendar view appear in the right sidebar.
+| Perangkat | Kalender | Mengambil agenda |
+| --- | --- | --- |
+| Mac | Ya | Ya |
+| iPad dan iPhone | Ya | Tidak, agenda dibaca dari note hasil sinkronisasi |
 
-The plugin reads your Daily Note settings to know your date format, your daily note template location, and the location for new daily notes it creates.
+CalGet hanya membaca Calendar. Event tidak pernah dibuat, diubah, atau dihapus.
 
-## Features
+## Kebutuhan
 
-- Go to any **daily note**.
-- Create new daily notes for days that don't have one. (This is helpful for when you need to backfill old notes or if you're planning ahead for future notes! This will use your current **daily note** template!)
-- Visualize your writing. Each day includes a meter to approximate how much you've written that day.
-- Use **Weekly notes** for an added organization layer! They work just like daily notes, but have their own customization options.
+- macOS 14 atau lebih baru di Mac dengan chip Apple.
+- Obsidian 1.7.2 atau lebih baru di semua perangkat.
+- Node.js 24 (24.15 atau lebih baru), dan Xcode atau Command Line Tools.
+- Core plugin **Daily notes** aktif, atau plugin Periodic Notes. Format, folder, dan template daily note dibaca dari sana.
 
-## Settings
+## Build dan pemasangan
 
-- **Start week on [default: locale]**: Configure the Calendar view to show Sunday or Monday as the first day of the week. Choosing 'locale' will set the start day to be whatever is the default for your chosen locale (`Settings > About > Language`)
-- **Words per Dot [default: 250]**: Starting in version 1.3, dots reflect the word count of your files. By default, each dot represents 250 words, you can change that value to whatever you want. Set this to `0` to disable the word count entirely. **Note:** There is a max of 5 dots so that the view doesn't get too big!
-- **Confirm before creating new note [default: on]**: If you don't like that a modal prompts you before creating a new daily note, you can turn it off.
-- **Show Week Number [default: off]**: Enable this to add a new column to the calendar view showing the [Week Number](https://en.wikipedia.org/wiki/Week#Week_numbering). Clicking on these cells will open your **weekly note**.
+Jalankan di folder ini:
 
-## Customization
-
-The following CSS Variables can be overridden in your `obsidian.css` file.
-
-```css
-/* obsidian-calendar-plugin */
-/* https://github.com/liamcain/obsidian-calendar-plugin */
-
-#calendar-container {
-  --color-background-heading: transparent;
-  --color-background-day: transparent;
-  --color-background-weeknum: transparent;
-  --color-background-weekend: transparent;
-
-  --color-dot: var(--text-muted);
-  --color-arrow: var(--text-muted);
-  --color-button: var(--text-muted);
-
-  --color-text-title: var(--text-normal);
-  --color-text-heading: var(--text-muted);
-  --color-text-day: var(--text-normal);
-  --color-text-today: var(--interactive-accent);
-  --color-text-weeknum: var(--text-muted);
-}
+```sh
+npm ci
+npm run build:helper
+npm run install:vault -- "/path/ke/vault"
 ```
 
-In addition to the CSS Variables, there are some classes you can override for further customization. For example, if you don't like how bright the title is, you can override it with:
+- `build:helper` membuat program kecil pembaca Calendar dan memasangnya di `~/Library/Application Support/obsidian-calget/`. Letaknya di luar vault supaya tidak ikut tersinkron.
+- `install:vault` mem-build plugin, lalu menyalin `main.js`, `manifest.json`, dan `styles.css` ke vault. Setelan Anda di `data.json` tidak disentuh.
 
-```css
-#calendar-container .year {
-  color: var(--text-normal);
-}
+Kemudian di Obsidian:
+
+1. Buka **Settings → Community plugins**. Bila CalGet belum terlihat, tekan tombol muat ulang di daftar plugin.
+2. Aktifkan **CalGet**. Panelnya muncul di sidebar kanan.
+
+Setelah memperbarui plugin, matikan lalu nyalakan lagi CalGet di daftar itu.
+
+**iPad dan iPhone.** Plugin ikut terpasang bila layanan sinkronisasi Anda menyertakan folder `.obsidian/plugins`. Pada Obsidian Sync, aktifkan sinkronisasi community plugins di kedua perangkat. Helper tidak diperlukan di sana.
+
+## Izin Calendar
+
+1. Buka **Settings → CalGet**, lalu tekan **Uji akses**.
+2. Pada dialog macOS, pilih **Full Access**. macOS menyebutnya Full Access, tetapi CalGet hanya membaca.
+3. Baris **Akses Calendar** berubah menjadi "Diizinkan" dan daftar kalender muncul di bawahnya.
+
+Izin itu tercatat atas nama **Obsidian**, di **System Settings → Privacy & Security → Calendars**. Ada dua akibatnya:
+
+- Build ulang helper tidak menghapus izin.
+- Plugin Obsidian lain di Mac ini secara teknis juga bisa membaca Calendar lewat izin yang sama. Pasang hanya plugin yang Anda percaya.
+
+Obsidian bisa ditutup oleh macOS saat izinnya Anda ubah di System Settings. Buka lagi seperti biasa.
+
+## Cara kerja blok agenda
+
+```markdown
+## Agenda
+%% calget:start %%
+- Sepanjang hari: Libur Natal
+- 09:00–10:30 **Rapat Prodi** (Ruang S2.01)
+- 22:00–24:00 (berlanjut) **Jaga**
+%% calget:end %%
 ```
 
-> **Note:** It's especially important when overriding the classes to prefix them with `#calendar-container` to avoid any unexpected changes within Obsidian!
+- Hanya teks di antara kedua penanda yang diganti. **Tulis catatan Anda di luar blok**, karena isi blok ditulis ulang.
+- Blok ditaruh di bawah heading `## Agenda` bila ada. Bila tidak ada, heading dan blok ditambahkan di akhir note.
+- Penanda yang hilang sebelah, ganda, atau terbalik membuat CalGet berhenti menulis dan memberi tahu Anda.
+- Untuk tanggal yang sudah lewat, klik biasa tidak menghapus event yang sudah tercatat bila Calendar kini kosong. Hanya refresh yang menghapusnya.
+- Note baru ditunggu sekitar satu detik sebelum diisi, supaya Templater sempat bekerja.
 
-### Caution to Theme Creators
+**Refresh** tersedia sebagai tombol di panel dan command `CalGet: Refresh agenda`. Targetnya daily note yang aktif. Bila tidak ada, tanggal yang dipilih di kalender. Refresh meminta akun kalender menyinkronkan diri dan menunggu paling lama tiga detik. Refresh tidak pernah membuat note baru.
 
-If you use "Inspect Element" on the calendar, you will notice that the CSS classes are quite illegible. For example: `.task.svelte-1lgyrog.svelte-1lgyrog`. What's going on here? The classes that begin with `svelte-` are autogenerated and are used to avoid the calendar styles affecting any other elements in the app. That being said: **ignore them!** Those CSS classes are likely to change from release to release, and your overrides _will_ break. Just target the human-readable part of the class names. So to override `task.svelte-1lgyrog.svelte-1lgyrog`, you should use `#calendar-container .task { ... }`
+**Yang masuk ke vault** hanya jam, judul, serta lokasi dan nama kalender bila diaktifkan. Catatan event dan daftar peserta tidak dibaca. Tautan di judul dan lokasi, misalnya Zoom, dibuang.
 
-## Compatibility
+## Keyboard
 
-`obsidian-calendar-plugin` currently requires Obsidian v0.9.11 or above to work properly.
+Tekan `Tab` sampai fokus masuk ke grid.
 
-## Installation
+| Tombol | Gerak |
+| --- | --- |
+| Panah | Sehari atau sepekan |
+| `Home`, `End` | Awal atau akhir pekan |
+| `Page Up`, `Page Down` | Sebulan |
+| `Enter` | Buka daily note |
 
-You can install the plugin via the Community Plugins tab within Obsidian. Just search for "Calendar."
+Klik dengan `Cmd` membuka note di split baru. Tahan `Cmd` sambil mengarahkan kursor untuk melihat pratinjau.
 
-## FAQ
+## Troubleshooting
 
-### What do the dots mean?
+| Gejala | Penyebab dan tindakan |
+| --- | --- |
+| "Izin Calendar ditolak" | Buka System Settings → Privacy & Security → Calendars, lalu beri Obsidian Full Access. |
+| "Akses Calendar belum diizinkan" | Tekan **Uji akses** di setelan CalGet. |
+| "Helper belum terpasang" | Jalankan `npm run build:helper` di folder ini. |
+| "Calendar tidak merespons" | Buka Calendar.app sampai event tampil, lalu refresh. |
+| "Penanda agenda … tidak lengkap atau ganda" | Hapus semua baris `%% calget:… %%` beserta isi bloknya di note itu, lalu refresh. |
+| "None of the selected calendars exist" | Kalender yang dipilih sudah tidak ada, misalnya karena akunnya dilepas. Pilih ulang di setelan CalGet. |
+| Perubahan belum muncul setelah refresh | Akun belum selesai menyinkron. Pastikan event sudah berubah di Calendar.app, lalu refresh lagi. |
+| Undangan yang Anda tolak tetap tampil | Status undangan ada di data peserta, yang sengaja tidak dibaca. |
+| Agenda kosong di iPad | Buka tanggal itu di Mac dulu, lalu tunggu vault tersinkron. |
+| Nama hari berbahasa Inggris | Pilih `id` di setelan CalGet → **Ganti locale**. |
+| Awal pekan ikut berubah di plugin lain | Setelan ini berlaku untuk seluruh Obsidian. Samakan nilainya di CalGet dan plugin Calendar asli. |
 
-Each solid dot represents 250 words in your daily note. So 4 dots means you've written a thousands words for that day! If you want to change that threshold, you can set a different value for "Words Per Dot" in the Calendar settings.
+Rincian error ada di konsol pengembang Obsidian (`Cmd+Option+I`), dengan awalan `[CalGet]`.
 
-The hollow dots, on the other hand, mean that the day has incomplete tasks in it. (**Note:** There will only ever be 1 hollow dot on a particular day, regardless of the number of remaining tasks)
+## Mencopot
 
-### How do I change the styling of the Calendar?
+1. Hapus CalGet di **Settings → Community plugins**.
+2. Hapus folder `~/Library/Application Support/obsidian-calget/`.
+3. Bila tidak ada plugin lain yang memerlukannya, matikan izin Obsidian di System Settings → Privacy & Security → Calendars.
 
-By default, the calendar should seamlessly match your theme, but if you'd like to further customize it, you can! In your `obsidian.css` file (inside your vault) you can configure the styling to your heart's content.
+Blok agenda yang sudah tertulis tetap ada sebagai Markdown biasa.
 
-### Can I add week numbers to the calendar?
+## Pengembangan
 
-In the settings, you can enable "Show Week Numbers" to add a "week number" column to the calendar. Click on the week number to open a "weekly note".
+| Perintah | Kegunaan |
+| --- | --- |
+| `npm run lint` | ESLint |
+| `npm run check` | Type-check TypeScript dan Svelte, peringatan dianggap gagal |
+| `npm test` | Unit test (Vitest) |
+| `npm run build` | Lint, type-check, lalu bundle `main.js` |
 
-### How do I hide the calendar plugin without disabling the plugin?
+- `helper/`: program Swift yang membaca Calendar lewat EventKit.
+- `src/agenda/`: mengambil event, menyusun baris, dan menulis blok.
+- `src/ui/calendar/`: komponen dari obsidian-calendar-ui 0.3.12 yang sudah diubah.
 
-Just like other sidebar views (e.g. Backlinks, Outline), the calendar view can be closed by right-clicking on the view icon.
+Sebelum memakai versi baru di vault utama, ikuti [checklist uji manual](docs/uji-manual.md).
 
-![how-to-close](./images/how-to-close.png)
+## Lisensi
 
-### I accidentally closed the calendar. How do I reopen it?
-
-If you close the calendar widget (right-clicking on the panel nav and clicking close), you can always reopen the view from the Command Palette. Just search for `Calendar: Open view`.
-
-![how-to-reopen](./images/how-to-reopen.png)
-
-### How do I have the calendar start on Monday?
-
-From the Settings menu, you can toggle "Start week on Monday".
-
-### How do I include "unformatted" words in my weekly note filenames?
-
-If you want the weekly note format to include a word (e.g. "Week 21 of Year 2020") you can do so by surrounding the words with `[]` brackets. This tells [moment](https://momentjs.com/docs/#/displaying/format/) to ignore the words. So for the example above, you would set your format to `[Week] ww [of Year] gggg`.
-
-### I don't like showing the week numbers but I still want to use weekly notes. Can I still use them?
-
-You can open the current weekly note from the command palette by searching `Calendar: Open weekly Note`. This will open the weekly note for the current week.
-
-To configure the `format`, `folder`, and `template`, you will temporarily need to toggle on "Show weekly numbers" in the settings, but if you toggle it back off, your settings will persist.
-
-## Protips
-
-### Embed your entire week in a weekly note
-
-If you add the following snippet to your weekly note template, you can a seamless view of your week in a single click.
-
-```md
-## Week at a Glance
-
-![[{{sunday:gggg-MM-DD}}]]
-![[{{monday:gggg-MM-DD}}]]
-![[{{tuesday:gggg-MM-DD}}]]
-![[{{wednesday:gggg-MM-DD}}]]
-![[{{thursday:gggg-MM-DD}}]]
-![[{{friday:gggg-MM-DD}}]]
-![[{{saturday:gggg-MM-DD}}]]
-```
-
-### Hover Preview
-
-Just like the Obsidian's graph and internal links, the calendar supports page previews for your daily notes. Just hover over a cell while holding down `Ctrl/Cmd` on your keyboard!
-
-### The calendar can be moved (and pinned!) anywhere
-
-Just because the calendar appears in the right sidebar doesn't mean it has to stay there. Feel free to drag it to the left sidebar, or (if you have the screen real estate for it) into the main content area. If you move it out of the sidebar, the view can even be pinned; great for more advanced tile layouts!
-
-![how-to-pin](./images/how-to-pin.png)
-
-### Open daily notes in a new split
-
-If you `Ctrl/Command`-Click on a note in your calendar, it will open daily note in a new split. Useful if you want to open a bunch of daily notes in a row (especially if you have the **Sliding Panes** plugin enabled!)
-
-### Reveal open note on calendar
-
-If you open a note from a different month, you might want to see it on the calendar view. To do so, you can run the command `Calendar: Reveal open note` from the command palette.
-
-### Add custom styling for weekends
-
-If you want to style weekends to be distinguishable from weekdays, you can set the `var(--color-background-weekend)` to be any color you want.
-
-![how-to-weekend](./images/how-to-weekend.png)
-
-### Weekly Notes (deprecated)
-
-#### Weekly notes have a new home
-
-The weekly note functionality has been split out into its [very own plugin](https://github.com/liamcain/obsidian-periodic-notes/). In the future, the functionality will be removed from the Calendar plugin; so if you're currently using weekly notes, I encourage you to make the switch. Don't worry, the behavior is functionally identical and will still integrate with the calendar view!
-
-This split was inspired by the [One Thing Well](https://en.wikipedia.org/wiki/Unix_philosophy) philosophy. Plugins should be as modular. Some users might want weekly notes and have no use for a calendar view. And vice versa.
-
-If you are currently using weekly notes within the Calendar plugin, the new Periodic Notes plugin will migrate your settings for you automatically.
-
-### Usage
-
-You can open **weekly notes** in 2 ways: searching `Calendar: open weekly note` in the command palette or by clicking on the week number. Weekly notes can be configured from the Calendar settings. There are 3 settings:
-
-- **Folder:** The folder that your weekly notes go into. It can be the same or different from your daily notes. By default they are placed in your vault root.
-- **Template:** Configure a template for weekly notes. Weekly notes have slightly different template tags than daily notes. See here for the list of supported [weekly note template tags](#template-tags).
-
-> Note: The path here won't autocomplete for you, you'll need to enter the full path.
-
-- **Format:** The date format for the weekly note filename. Defaults to `"gggg-[W]ww`. If you use `DD` in the week format, this will refer to first day of the week (Sunday or Monday, depending on your settings).
-
-#### Template Tags
-
-| Tag                                                                                    | Description                                                                                                                                                                                                  |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `sunday`, `monday`, `tuesday`, `wednesday`, `thursday`, `friday`, `saturday`, `sunday` | Because weekly tags refer to main days, you can refer to individual days like this `{{sunday:gggg-MM-DD}}` to automatically insert the date for that particular day. Note, you must specify the date format! |
-| `title`                                                                                | Works the same as the daily note `{{title}}`. It will insert the title of the note                                                                                                                           |
-| `date`, `time`                                                                         | Works the same as the daily note `{{date}}` and `{{time}}`. It will insert the date and time of the first day of the week. Useful for creating a heading (e.g. `# # {{date:gggg [Week] ww}}`).               |
-
-## See it in action
-
-- [Nick Milo provides a nice plugin walkthrough](https://www.youtube.com/watch?v=X61wRmfZU8Y&t=1099s)
-- [Santi Younger demos how Calendar + Periodic Notes can be used for weekly review](https://www.youtube.com/watch?v=T9y8JABS9_Q)
-- [Filipe Donadio uses the calendar to plan his day](https://www.youtube.com/watch?v=hxf3_dXIcqc)
-
-## Say Thanks 🙏
-
-If you like this plugin and would like to buy me a coffee, you can!
-
-[<img src="https://cdn.buymeacoffee.com/buttons/v2/default-violet.png" alt="BuyMeACoffee" width="100">](https://www.buymeacoffee.com/liamcain)
-
-Like my work and want to see more like it? You can sponsor me.
-
-[![GitHub Sponsors](https://img.shields.io/github/sponsors/liamcain?style=social)](https://github.com/sponsors/liamcain)
+MIT. Hak cipta karya asli milik Liam Cain, lihat [LICENSE](LICENSE).

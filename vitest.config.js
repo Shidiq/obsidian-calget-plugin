@@ -33,7 +33,7 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "scripts/**/*.test.js"],
     setupFiles: ["src/testUtils/setup.ts"],
     // Inlined so that the "obsidian" alias applies inside it too.
     server: { deps: { inline: ["obsidian-daily-notes-interface"] } },
