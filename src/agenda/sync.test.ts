@@ -76,7 +76,7 @@ describe("fillAgenda", () => {
       return [event("Rapat")];
     });
     await fillAgenda(file, day("2026-12-27"), false);
-    expect(contents.get(file)).toMatch(/^awal dan ketikan baru\n\n## Agenda\n/);
+    expect(contents.get(file)).toMatch(/## Notes\n\nawal dan ketikan baru$/);
   });
 
   it("saves open editors before writing", async () => {
@@ -90,7 +90,7 @@ describe("fillAgenda", () => {
       contents.set(file, "belum tersimpan");
     });
     await fillAgenda(file, day("2026-12-27"), false);
-    expect(contents.get(file)).toMatch(/^belum tersimpan\n/);
+    expect(contents.get(file)).toMatch(/## Notes\n\nbelum tersimpan$/);
   });
 
   it("lets Templater fill a new note first", async () => {

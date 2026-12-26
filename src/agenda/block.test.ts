@@ -8,32 +8,91 @@ const END = "%% calget:end %%";
 const EVENT = "- 09:00–10:30 **Rapat**";
 const NONE = "- Tidak ada agenda";
 const HEADING = "## Agenda";
+const NOTES = "## Catatan";
 
 const write = (content: string, lines = [EVENT], keepHistory = false) =>
-  writeAgendaBlock(content, lines, { heading: HEADING, keepHistory });
+  writeAgendaBlock(content, lines, {
+    heading: HEADING,
+    notesHeading: NOTES,
+    keepHistory,
+  });
 
 const block = (...lines: string[]) => [START, ...lines, END].join("\n");
 
 describe("writeAgendaBlock", () => {
+  const agenda = `${HEADING}\n${block(EVENT)}\n`;
+
   it.each([
-    ["an empty note", "", `${HEADING}\n${block(EVENT)}\n`],
+    ["an empty note", "", `${agenda}\n${NOTES}\n`],
+    ["loose text", "Teks", `${agenda}\n${NOTES}\n\nTeks`],
     [
-      "a note without a final newline",
-      "Catatan",
-      `Catatan\n\n${HEADING}\n${block(EVENT)}\n`,
+      "text after blank lines",
+      "\n\nTeks  \n",
+      `${agenda}\n${NOTES}\n\n\nTeks  \n`,
     ],
     [
-      "a note that ends in a blank line",
-      "Catatan\n\n",
-      `Catatan\n\n${HEADING}\n${block(EVENT)}\n`,
-    ],
-    [
-      "a note with only frontmatter",
+      "frontmatter only",
       "---\ntags: [a]\n---\n",
-      `---\ntags: [a]\n---\n\n${HEADING}\n${block(EVENT)}\n`,
+      `---\ntags: [a]\n---\n\n${agenda}\n${NOTES}\n`,
     ],
-  ])("appends heading and block to %s", (_name, before, after) => {
+    [
+      "frontmatter, title and text",
+      "---\na: 1\n---\n# Selasa\n\nTeks\n",
+      `---\na: 1\n---\n# Selasa\n\n${agenda}\n${NOTES}\n\nTeks\n`,
+    ],
+    ["empty frontmatter", "---\n---", `---\n---\n\n${agenda}\n${NOTES}\n`],
+    [
+      "a note that already has sections",
+      "## Tugas\n- [ ] a\n",
+      `${agenda}\n## Tugas\n- [ ] a\n`,
+    ],
+    [
+      "a note that already has the notes heading",
+      "## Catatan\nTeks\n",
+      `${agenda}\n## Catatan\nTeks\n`,
+    ],
+    [
+      "a notes heading in the other language",
+      "## Notes\nTeks\n",
+      `${agenda}\n## Notes\nTeks\n`,
+    ],
+  ])("puts the agenda on top of %s", (_name, before, after) => {
     expect(write(before)).toEqual({ kind: "write", content: after });
+  });
+
+  describe("an agenda below loose text", () => {
+    const tidy = `${agenda}\n${NOTES}\n\nTeks\n`;
+
+    it.each([
+      ["at the end of the note", `Teks\n\n${agenda}`, tidy],
+      ["with an outdated agenda", `Teks\n\n${HEADING}\n${block("- x")}\n`, tidy],
+      ["above an empty notes heading", `Teks\n${agenda}\n${NOTES}\n`, tidy],
+      [
+        "below a title",
+        `# Selasa\n\nTeks\n\n${agenda}`,
+        `# Selasa\n\n${tidy}`,
+      ],
+    ])("moves to the top: %s", (_name, before, after) => {
+      expect(write(before)).toEqual({ kind: "write", content: after });
+      expect(write(after)).toEqual({ kind: "unchanged" });
+    });
+
+    it("moves with its history on a past day", () => {
+      expect(write(`Teks\n\n${agenda}`, [NONE], true)).toEqual({
+        kind: "write",
+        content: tidy,
+      });
+    });
+
+    it.each([
+      ["text follows it", `Teks\n\n${agenda}\nlagi\n`],
+      ["a section follows it", `Teks\n\n${agenda}\n## Tugas\n`],
+      ["the text has a heading", `## Tugas\nTeks\n\n${agenda}`],
+      ["the notes heading is above it", `Teks\n${NOTES}\nx\n\n${agenda}`],
+      ["it has no heading of its own", `Teks\n${block(EVENT)}\n`],
+    ])("stays where it is when %s", (_name, before) => {
+      expect(write(before)).toEqual({ kind: "unchanged" });
+    });
   });
 
   it("inserts under an existing heading", () => {
@@ -51,17 +110,18 @@ describe("writeAgendaBlock", () => {
   });
 
   it("inserts under a heading on the last line", () => {
-    expect(write(`x\n${HEADING}`)).toEqual({
+    expect(write(`## X\n${HEADING}`)).toEqual({
       kind: "write",
-      content: `x\n${HEADING}\n${block(EVENT)}`,
+      content: `## X\n${HEADING}\n${block(EVENT)}`,
     });
   });
 
   it("ignores the heading in frontmatter and code", () => {
-    const before = `---\n${HEADING}\n---\n\`\`\`md\n${HEADING}\n\`\`\`\n`;
-    expect(write(before)).toEqual({
+    const front = `---\n${HEADING}\n---\n`;
+    const code = `\`\`\`md\n${HEADING}\n\`\`\`\n`;
+    expect(write(front + code)).toEqual({
       kind: "write",
-      content: `${before}\n${HEADING}\n${block(EVENT)}\n`,
+      content: `${front}\n${agenda}\n${NOTES}\n\n${code}`,
     });
   });
 
@@ -86,7 +146,17 @@ describe("writeAgendaBlock", () => {
     });
   });
 
-  it.each(["", "Catatan", `${HEADING}\nteks`, "a\r\nb\r\n"])(
+  it.each([
+    "",
+    "Catatan",
+    "# Judul",
+    "\n\n",
+    "---\na: 1\n---",
+    `${HEADING}\nteks`,
+    `teks\n${HEADING}\n`,
+    "a\r\nb\r\n",
+    `a\r\n${HEADING}\r\n`,
+  ])(
     "changes nothing the second time (%j)",
     (before) => {
       const first = write(before);

@@ -3,6 +3,7 @@ import { MarkdownView, Notice, type TFile } from "obsidian";
 import { getDailyNote, getDateFromFile } from "obsidian-daily-notes-interface";
 import { get } from "svelte/store";
 
+import { getNotesHeading } from "src/settings";
 import { dailyNotes, refreshing, selectedDate, settings } from "src/ui/stores";
 
 import { type BlockResult, writeAgendaBlock } from "./block";
@@ -91,6 +92,7 @@ async function updateAgenda(
   const write = (content: string) =>
     writeAgendaBlock(content, lines, {
       heading: options.agendaHeading,
+      notesHeading: getNotesHeading(options),
       // An empty answer about the past may just mean that an account is gone.
       keepHistory: !isManual && date.isBefore(window.moment(), "day"),
     });

@@ -72,10 +72,16 @@ Obsidian bisa ditutup oleh macOS saat izinnya Anda ubah di System Settings. Buka
 - 09:00–10:30 **Rapat Prodi** (Ruang S2.01)
 - 22:00–24:00 (berlanjut) **Jaga**
 %% calget:end %%
+
+## Catatan
+
+Tulisan Anda di sini.
 ```
 
 - Hanya teks di antara kedua penanda yang diganti. **Tulis catatan Anda di luar blok**, karena isi blok ditulis ulang.
-- Blok ditaruh di bawah heading `## Agenda` bila ada. Bila tidak ada, heading dan blok ditambahkan di akhir note.
+- Bila note sudah punya heading `## Agenda`, blok ditaruh di bawahnya. Bila belum, agenda ditaruh di bagian atas, setelah frontmatter dan judul `#`.
+- Teks tanpa heading diberi heading `## Catatan` (atau `## Notes`, mengikuti bahasa) supaya tidak menyatu dengan agenda. Heading ini bisa diganti di setelan. Note yang sudah punya heading sendiri tidak ditambahi.
+- Bila teks tanpa heading berada di atas agenda dan tidak ada bagian lain setelahnya, agenda dipindahkan ke atas teks itu. Untuk mempertahankan urutan Anda, beri heading pada teks tersebut.
 - Penanda yang hilang sebelah, ganda, atau terbalik membuat CalGet berhenti menulis dan memberi tahu Anda.
 - Untuk tanggal yang sudah lewat, klik biasa tidak menghapus event yang sudah tercatat bila Calendar kini kosong. Hanya refresh yang menghapusnya.
 - Note baru ditunggu sekitar satu detik sebelum diisi, supaya Templater sempat bekerja.

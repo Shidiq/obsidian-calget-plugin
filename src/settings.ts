@@ -11,6 +11,7 @@ import {
   DEFAULT_AGENDA_HEADING,
   DEFAULT_WEEK_FORMAT,
   DEFAULT_WORDS_PER_DOT,
+  NOTES_HEADINGS,
 } from "src/constants";
 import {
   getBundledWeekSpec,
@@ -36,6 +37,8 @@ export interface ISettings {
   // Agenda settings
   agendaAutoFill: boolean;
   agendaHeading: string;
+  /** Empty means: follow the language. */
+  notesHeading: string;
   agendaShowLocation: boolean;
   agendaShowCalendar: boolean;
   /** Ids of the calendars to include, or null for all of them. */
@@ -67,6 +70,7 @@ export const defaultSettings: Readonly<ISettings> = Object.freeze({
 
   agendaAutoFill: true,
   agendaHeading: DEFAULT_AGENDA_HEADING,
+  notesHeading: "",
   agendaShowLocation: true,
   agendaShowCalendar: false,
   agendaCalendars: null,
@@ -87,6 +91,12 @@ export function normalizeHeading(value: string): string {
   return /^#{1,6}\s/.test(heading)
     ? heading
     : `## ${heading.replace(/^#+/, "").trim()}`;
+}
+
+/** The heading for the user's own text: their choice, or by language. */
+export function getNotesHeading({ notesHeading }: ISettings): string {
+  const isIndonesian = window.moment.locale() === "id";
+  return notesHeading || NOTES_HEADINGS[isIndonesian ? "id" : "en"];
 }
 
 export class CalendarSettingsTab extends PluginSettingTab {
@@ -197,13 +207,29 @@ export class CalendarSettingsTab extends PluginSettingTab {
 
     new Setting(this.containerEl)
       .setName("Heading agenda")
-      .setDesc("Agenda ditulis di bawah heading ini di daily note")
+      .setDesc("Agenda ditulis di bawah heading ini, di bagian atas daily note")
       .addText((textfield) =>
         textfield
           .setPlaceholder(DEFAULT_AGENDA_HEADING)
           .setValue(options.agendaHeading)
           .onChange((value) =>
             this.plugin.writeOptions({ agendaHeading: normalizeHeading(value) })
+          )
+      );
+
+    new Setting(this.containerEl)
+      .setName("Heading catatan")
+      .setDesc(
+        "Ditambahkan di atas teks Anda bila note belum punya heading. Kosongkan untuk mengikuti bahasa."
+      )
+      .addText((textfield) =>
+        textfield
+          .setPlaceholder(getNotesHeading({ ...options, notesHeading: "" }))
+          .setValue(options.notesHeading)
+          .onChange((value) =>
+            this.plugin.writeOptions({
+              notesHeading: value.trim() && normalizeHeading(value),
+            })
           )
       );
 
