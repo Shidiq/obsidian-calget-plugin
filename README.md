@@ -2,6 +2,8 @@
 
 Plugin Obsidian pribadi: kalender yang membuka daily note dan menuliskan agenda hari itu dari macOS Calendar.
 
+![Daily note berisi agenda, dengan panel CalGet di sebelah kanan](images/calget.png)
+
 Klik sebuah tanggal, dan daily note tanggal itu terbuka (dibuat bila belum ada) dengan daftar event di dalamnya. Tombol refresh menarik perubahan terbaru.
 
 CalGet berbasis [obsidian-calendar-plugin](https://github.com/liamcain/obsidian-calendar-plugin) dan [obsidian-calendar-ui](https://github.com/liamcain/obsidian-calendar-ui) karya Liam Cain (MIT). Fitur aslinya tetap ada: titik jumlah kata, titik tugas, tag, nomor pekan, weekly note, hover preview, menu klik kanan, dan integrasi Periodic Notes. Id-nya berbeda, jadi keduanya bisa dipasang bersamaan.
@@ -13,34 +15,40 @@ CalGet berbasis [obsidian-calendar-plugin](https://github.com/liamcain/obsidian-
 
 CalGet hanya membaca Calendar. Event tidak pernah dibuat, diubah, atau dihapus.
 
+<img src="images/calget-panel-gelap.png" alt="Panel CalGet dalam mode gelap" width="320">
+
+Event pada gambar adalah contoh.
+
 ## Kebutuhan
 
 - macOS 14 atau lebih baru di Mac dengan chip Apple.
 - Obsidian 1.7.2 atau lebih baru di semua perangkat.
-- Node.js 24 (24.15 atau lebih baru), dan Xcode atau Command Line Tools.
+- Xcode atau Command Line Tools, untuk mem-build helper.
 - Core plugin **Daily notes** aktif, atau plugin Periodic Notes. Format, folder, dan template daily note dibaca dari sana.
 
-## Build dan pemasangan
+## Pemasangan
 
-Jalankan di folder ini:
+Ada dua bagian: plugin di Obsidian, dan helper di Mac.
+
+### Memasang plugin lewat BRAT
+
+1. Pasang dan aktifkan [BRAT](https://github.com/TfTHacker/obsidian42-brat) dari **Settings → Community plugins**.
+2. Di setelan BRAT, pilih **Add beta plugin**, lalu isi `Shidiq/obsidian-calget-plugin`.
+3. Aktifkan **CalGet** di **Settings → Community plugins**. Panelnya muncul di sidebar kanan.
+
+Di iPad dan iPhone, ulangi langkah yang sama. Bila sinkronisasi vault Anda menyertakan folder `.obsidian/plugins`, plugin ikut terpasang sendiri. Helper tidak diperlukan di sana.
+
+### Memasang helper
+
+Helper adalah program kecil yang membaca Calendar. BRAT hanya mengunduh plugin, jadi helper di-build sekali di Mac:
 
 ```sh
-npm ci
-npm run build:helper
-npm run install:vault -- "/path/ke/vault"
+git clone https://github.com/Shidiq/obsidian-calget-plugin.git
+cd obsidian-calget-plugin
+./helper/build.sh
 ```
 
-- `build:helper` membuat program kecil pembaca Calendar dan memasangnya di `~/Library/Application Support/obsidian-calget/`. Letaknya di luar vault supaya tidak ikut tersinkron.
-- `install:vault` mem-build plugin, lalu menyalin `main.js`, `manifest.json`, dan `styles.css` ke vault. Setelan Anda di `data.json` tidak disentuh.
-
-Kemudian di Obsidian:
-
-1. Buka **Settings → Community plugins**. Bila CalGet belum terlihat, tekan tombol muat ulang di daftar plugin.
-2. Aktifkan **CalGet**. Panelnya muncul di sidebar kanan.
-
-Setelah memperbarui plugin, matikan lalu nyalakan lagi CalGet di daftar itu.
-
-**iPad dan iPhone.** Plugin ikut terpasang bila layanan sinkronisasi Anda menyertakan folder `.obsidian/plugins`. Pada Obsidian Sync, aktifkan sinkronisasi community plugins di kedua perangkat. Helper tidak diperlukan di sana.
+Hasilnya terpasang di `~/Library/Application Support/obsidian-calget/`, di luar vault supaya tidak ikut tersinkron. Setelah itu, lanjutkan ke [Izin Calendar](#izin-calendar).
 
 ## Izin Calendar
 
@@ -95,7 +103,7 @@ Klik dengan `Cmd` membuka note di split baru. Tahan `Cmd` sambil mengarahkan kur
 | --- | --- |
 | "Izin Calendar ditolak" | Buka System Settings → Privacy & Security → Calendars, lalu beri Obsidian Full Access. |
 | "Akses Calendar belum diizinkan" | Tekan **Uji akses** di setelan CalGet. |
-| "Helper belum terpasang" | Jalankan `npm run build:helper` di folder ini. |
+| "Helper belum terpasang" | Ikuti [Memasang helper](#memasang-helper). |
 | "Calendar tidak merespons" | Buka Calendar.app sampai event tampil, lalu refresh. |
 | "Penanda agenda … tidak lengkap atau ganda" | Hapus semua baris `%% calget:… %%` beserta isi bloknya di note itu, lalu refresh. |
 | "None of the selected calendars exist" | Kalender yang dipilih sudah tidak ada, misalnya karena akunnya dilepas. Pilih ulang di setelan CalGet. |
@@ -117,18 +125,24 @@ Blok agenda yang sudah tertulis tetap ada sebagai Markdown biasa.
 
 ## Pengembangan
 
+Butuh Node.js 24 (24.15 atau lebih baru). Setelah `npm ci`:
+
 | Perintah | Kegunaan |
 | --- | --- |
 | `npm run lint` | ESLint |
 | `npm run check` | Type-check TypeScript dan Svelte, peringatan dianggap gagal |
 | `npm test` | Unit test (Vitest) |
 | `npm run build` | Lint, type-check, lalu bundle `main.js` |
+| `npm run install:vault -- "/path/ke/vault"` | Build, lalu salin plugin ke vault tanpa menyentuh `data.json` |
+| `npm run build:helper` | Sama dengan `./helper/build.sh` |
 
 - `helper/`: program Swift yang membaca Calendar lewat EventKit.
 - `src/agenda/`: mengambil event, menyusun baris, dan menulis blok.
 - `src/ui/calendar/`: komponen dari obsidian-calendar-ui 0.3.12 yang sudah diubah.
 
 Sebelum memakai versi baru di vault utama, ikuti [checklist uji manual](docs/uji-manual.md).
+
+**Merilis versi baru:** ubah versi di `manifest.json`, `package.json`, dan `versions.json`, commit, lalu push tag yang sama persis dengan versinya, tanpa awalan `v`. GitHub Actions membuat rilisnya, dan BRAT mengambilnya dari sana.
 
 ## Lisensi
 

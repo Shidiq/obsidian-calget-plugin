@@ -115,7 +115,7 @@ export function describeError(err: unknown): string {
     case "not_determined":
       return "akses Calendar belum diizinkan. Buka setelan CalGet, lalu tekan Uji akses.";
     case "helper_missing":
-      return "helper belum terpasang. Jalankan npm run build:helper di folder kode plugin.";
+      return "helper belum terpasang. Ikuti bagian Memasang helper di README CalGet.";
     case "timeout":
       return "Calendar tidak merespons. Coba lagi.";
     default:
