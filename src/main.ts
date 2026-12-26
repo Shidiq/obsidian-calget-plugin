@@ -1,32 +1,25 @@
-import type { Moment, WeekSpec } from "moment";
-import { App, Plugin, WorkspaceLeaf } from "obsidian";
+import type momentType from "moment";
+import { type App, Plugin } from "obsidian";
 
 import { VIEW_TYPE_CALENDAR } from "./constants";
-import { settings } from "./ui/stores";
 import {
   appHasPeriodicNotesPluginLoaded,
   CalendarSettingsTab,
-  ISettings,
+  defaultSettings,
+  type ISettings,
 } from "./settings";
+import { settings } from "./ui/stores";
 import CalendarView from "./view";
 
 declare global {
   interface Window {
     app: App;
-    moment: () => Moment;
-    _bundledLocaleWeekSpec: WeekSpec;
+    moment: typeof momentType;
   }
 }
 
 export default class CalendarPlugin extends Plugin {
-  public options: ISettings;
-  private view: CalendarView;
-
-  onunload(): void {
-    this.app.workspace
-      .getLeavesOfType(VIEW_TYPE_CALENDAR)
-      .forEach((leaf) => leaf.detach());
-  }
+  public options: ISettings = defaultSettings;
 
   async onload(): Promise<void> {
     this.register(
@@ -35,79 +28,62 @@ export default class CalendarPlugin extends Plugin {
       })
     );
 
-    this.registerView(
-      VIEW_TYPE_CALENDAR,
-      (leaf: WorkspaceLeaf) => (this.view = new CalendarView(leaf))
-    );
+    this.registerView(VIEW_TYPE_CALENDAR, (leaf) => new CalendarView(leaf));
+    this.registerHoverLinkSource(VIEW_TYPE_CALENDAR, {
+      display: this.manifest.name,
+      defaultMod: true,
+    });
 
     this.addCommand({
       id: "show-calendar-view",
-      name: "Open view",
-      checkCallback: (checking: boolean) => {
-        if (checking) {
-          return (
-            this.app.workspace.getLeavesOfType(VIEW_TYPE_CALENDAR).length === 0
-          );
-        }
-        this.initLeaf();
-      },
+      name: "Buka kalender",
+      callback: () => this.getView(true),
     });
 
     this.addCommand({
       id: "open-weekly-note",
-      name: "Open Weekly Note",
+      name: "Buka weekly note",
       checkCallback: (checking) => {
         if (checking) {
           return !appHasPeriodicNotesPluginLoaded();
         }
-        this.view.openOrCreateWeeklyNote(window.moment(), false);
+        this.getView(false).then((view) =>
+          view?.openOrCreateWeeklyNote(window.moment(), false)
+        );
       },
     });
 
     this.addCommand({
       id: "reveal-active-note",
-      name: "Reveal active note",
-      callback: () => this.view.revealActiveNote(),
+      name: "Tampilkan note aktif di kalender",
+      callback: async () => (await this.getView(true))?.revealActiveNote(),
     });
 
     await this.loadOptions();
 
     this.addSettingTab(new CalendarSettingsTab(this.app, this));
 
-    if (this.app.workspace.layoutReady) {
-      this.initLeaf();
-    } else {
-      this.registerEvent(
-        this.app.workspace.on("layout-ready", this.initLeaf.bind(this))
-      );
-    }
+    this.app.workspace.onLayoutReady(() => this.getView(false));
   }
 
-  initLeaf(): void {
-    if (this.app.workspace.getLeavesOfType(VIEW_TYPE_CALENDAR).length) {
-      return;
-    }
-    this.app.workspace.getRightLeaf(false).setViewState({
-      type: VIEW_TYPE_CALENDAR,
-    });
+  /** The calendar view, opened in the right sidebar if there is none yet. */
+  private async getView(reveal: boolean): Promise<CalendarView | null> {
+    const leaf = await this.app.workspace.ensureSideLeaf(
+      VIEW_TYPE_CALENDAR,
+      "right",
+      { active: false, reveal }
+    );
+    await leaf.loadIfDeferred();
+    return leaf.view instanceof CalendarView ? leaf.view : null;
   }
 
   async loadOptions(): Promise<void> {
     const options = await this.loadData();
-    settings.update((old) => {
-      return {
-        ...old,
-        ...(options || {}),
-      };
-    });
-
-    await this.saveData(this.options);
+    settings.update((old) => ({ ...old, ...options }));
   }
 
-  async writeOptions(
-    changeOpts: (settings: ISettings) => Partial<ISettings>
-  ): Promise<void> {
-    settings.update((old) => ({ ...old, ...changeOpts(old) }));
+  async writeOptions(changes: Partial<ISettings>): Promise<void> {
+    settings.update((old) => ({ ...old, ...changes }));
     await this.saveData(this.options);
   }
 }

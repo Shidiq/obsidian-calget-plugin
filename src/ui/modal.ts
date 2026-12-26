@@ -1,9 +1,8 @@
-import { App, Modal } from "obsidian";
+import { type App, Modal } from "obsidian";
 
 interface IConfirmationDialogParams {
   cta: string;
-  // eslint-disable-next-line
-  onAccept: (...args: any[]) => Promise<void>;
+  onAccept: () => Promise<void>;
   text: string;
   title: string;
 }
@@ -19,7 +18,7 @@ export class ConfirmationModal extends Modal {
 
     this.contentEl.createDiv("modal-button-container", (buttonsEl) => {
       buttonsEl
-        .createEl("button", { text: "Never mind" })
+        .createEl("button", { text: "Batal" })
         .addEventListener("click", () => this.close());
 
       buttonsEl
@@ -27,9 +26,9 @@ export class ConfirmationModal extends Modal {
           cls: "mod-cta",
           text: cta,
         })
-        .addEventListener("click", async (e) => {
-          await onAccept(e);
+        .addEventListener("click", () => {
           this.close();
+          onAccept().catch(console.error);
         });
     });
   }

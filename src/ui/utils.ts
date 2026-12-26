@@ -1,6 +1,8 @@
 import type { TFile } from "obsidian";
 import { getDateFromFile, getDateUID } from "obsidian-daily-notes-interface";
 
+import { getWeekFromBasename } from "src/io/weeklyNotes";
+
 export const classList = (obj: Record<string, boolean>): string[] => {
   return Object.entries(obj)
     .filter(([_k, v]) => !!v)
@@ -19,8 +21,8 @@ export function partition(
   arr: string[],
   predicate: (elem: string) => boolean
 ): [string[], string[]] {
-  const pass = [];
-  const fail = [];
+  const pass: string[] = [];
+  const fail: string[] = [];
 
   arr.forEach((elem) => {
     if (predicate(elem)) {
@@ -39,7 +41,7 @@ export function partition(
  *
  * @param file
  */
-export function getDateUIDFromFile(file: TFile | null): string {
+export function getDateUIDFromFile(file: TFile | null): string | null {
   if (!file) {
     return null;
   }
@@ -50,7 +52,7 @@ export function getDateUIDFromFile(file: TFile | null): string {
     return getDateUID(date, "day");
   }
 
-  date = getDateFromFile(file, "week");
+  date = getWeekFromBasename(file.basename);
   if (date) {
     return getDateUID(date, "week");
   }

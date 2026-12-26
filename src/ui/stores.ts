@@ -1,17 +1,15 @@
 import type { TFile } from "obsidian";
-import {
-  getAllDailyNotes,
-  getAllWeeklyNotes,
-} from "obsidian-daily-notes-interface";
+import { getAllDailyNotes } from "obsidian-daily-notes-interface";
 import { writable } from "svelte/store";
 
-import { defaultSettings, ISettings } from "src/settings";
+import { getAllWeeklyNotes } from "src/io/weeklyNotes";
+import { defaultSettings, type ISettings } from "src/settings";
 
 import { getDateUIDFromFile } from "./utils";
 
 function createDailyNotesStore() {
   let hasError = false;
-  const store = writable<Record<string, TFile>>(null);
+  const store = writable<Record<string, TFile>>({});
   return {
     reindex: () => {
       try {
@@ -21,7 +19,7 @@ function createDailyNotesStore() {
       } catch (err) {
         if (!hasError) {
           // Avoid error being shown multiple times
-          console.log("[Calendar] Failed to find daily notes folder", err);
+          console.log("[CalGet] Failed to find daily notes folder", err);
         }
         store.set({});
         hasError = true;
@@ -33,7 +31,7 @@ function createDailyNotesStore() {
 
 function createWeeklyNotesStore() {
   let hasError = false;
-  const store = writable<Record<string, TFile>>(null);
+  const store = writable<Record<string, TFile>>({});
   return {
     reindex: () => {
       try {
@@ -43,7 +41,7 @@ function createWeeklyNotesStore() {
       } catch (err) {
         if (!hasError) {
           // Avoid error being shown multiple times
-          console.log("[Calendar] Failed to find weekly notes folder", err);
+          console.log("[CalGet] Failed to find weekly notes folder", err);
         }
         store.set({});
         hasError = true;
@@ -58,10 +56,10 @@ export const dailyNotes = createDailyNotesStore();
 export const weeklyNotes = createWeeklyNotesStore();
 
 function createSelectedFileStore() {
-  const store = writable<string>(null);
+  const store = writable<string | null>(null);
 
   return {
-    setFile: (file: TFile) => {
+    setFile: (file: TFile | null) => {
       const id = getDateUIDFromFile(file);
       store.set(id);
     },

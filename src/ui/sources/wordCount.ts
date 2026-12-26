@@ -1,6 +1,6 @@
 import type { Moment } from "moment";
 import type { TFile } from "obsidian";
-import type { ICalendarSource, IDayMetadata, IDot } from "obsidian-calendar-ui";
+import type { ICalendarSource, IDayMetadata, IDot } from "src/ui/calendar/types";
 import { getDailyNote, getWeeklyNote } from "obsidian-daily-notes-interface";
 import { get } from "svelte/store";
 
@@ -31,7 +31,7 @@ export async function getDotsForDailyNote(
   }
   const numSolidDots = await getWordLengthAsDots(dailyNote);
 
-  const dots = [];
+  const dots: IDot[] = [];
   for (let i = 0; i < numSolidDots; i++) {
     dots.push({
       color: "default",

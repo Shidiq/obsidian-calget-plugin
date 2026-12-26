@@ -1,6 +1,6 @@
 import type { Moment } from "moment";
-import { parseFrontMatterTags, TFile } from "obsidian";
-import type { ICalendarSource, IDayMetadata } from "obsidian-calendar-ui";
+import { parseFrontMatterTags, type TFile } from "obsidian";
+import type { ICalendarSource, IDayMetadata } from "src/ui/calendar/types";
 import { getDailyNote, getWeeklyNote } from "obsidian-daily-notes-interface";
 import { get } from "svelte/store";
 
@@ -16,7 +16,7 @@ function getNoteTags(note: TFile | null): string[] {
   const { metadataCache } = window.app;
   const frontmatter = metadataCache.getFileCache(note)?.frontmatter;
 
-  const tags = [];
+  const tags: string[] = [];
 
   if (frontmatter) {
     const frontmatterTags = parseFrontMatterTags(frontmatter) || [];

@@ -2,28 +2,30 @@
 
 <script lang="ts">
   import type { Moment } from "moment";
-  import {
-    Calendar as CalendarBase,
-    ICalendarSource,
-    configureGlobalMomentLocale,
-  } from "obsidian-calendar-ui";
   import { onDestroy } from "svelte";
 
   import type { ISettings } from "src/settings";
+
+  import CalendarBase from "./calendar/Calendar.svelte";
+  import { configureGlobalMomentLocale } from "./calendar/localization";
+  import type { ICalendarSource } from "./calendar/types";
+  import { followToday } from "./calendar/utils";
   import { activeFile, dailyNotes, settings, weeklyNotes } from "./stores";
 
   let today: Moment;
+  let previousToday = window.moment();
 
   $: today = getToday($settings);
+  $: follow(today);
 
-  export let displayedMonth: Moment = today;
+  export let displayedMonth: Moment = previousToday;
   export let sources: ICalendarSource[];
-  export let onHoverDay: (date: Moment, targetEl: EventTarget) => boolean;
-  export let onHoverWeek: (date: Moment, targetEl: EventTarget) => boolean;
-  export let onClickDay: (date: Moment, isMetaPressed: boolean) => boolean;
-  export let onClickWeek: (date: Moment, isMetaPressed: boolean) => boolean;
-  export let onContextMenuDay: (date: Moment, event: MouseEvent) => boolean;
-  export let onContextMenuWeek: (date: Moment, event: MouseEvent) => boolean;
+  export let onHoverDay: (date: Moment, event: MouseEvent) => void;
+  export let onHoverWeek: (date: Moment, event: MouseEvent) => void;
+  export let onClickDay: (date: Moment, isMetaPressed: boolean) => void;
+  export let onClickWeek: (date: Moment, isMetaPressed: boolean) => void;
+  export let onContextMenuDay: (date: Moment, event: MouseEvent) => void;
+  export let onContextMenuWeek: (date: Moment, event: MouseEvent) => void;
 
   export function tick() {
     today = window.moment();
@@ -36,17 +38,15 @@
     return window.moment();
   }
 
-  // 1 minute heartbeat to keep `today` reflecting the current day
-  let heartbeat = setInterval(() => {
-    tick();
+  // Runs on every change of `today`, because any file event can be the first
+  // to notice that midnight has passed, not just the heartbeat.
+  function follow(newToday: Moment) {
+    displayedMonth = followToday(displayedMonth, previousToday, newToday);
+    previousToday = newToday;
+  }
 
-    const isViewingCurrentMonth = displayedMonth.isSame(today, "day");
-    if (isViewingCurrentMonth) {
-      // if it's midnight on the last day of the month, this will
-      // update the display to show the new month.
-      displayedMonth = today;
-    }
-  }, 1000 * 60);
+  // 1 minute heartbeat to keep `today` reflecting the current day
+  const heartbeat = setInterval(tick, 1000 * 60);
 
   onDestroy(() => {
     clearInterval(heartbeat);

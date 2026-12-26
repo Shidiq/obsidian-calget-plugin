@@ -1,8 +1,12 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { type App, PluginSettingTab, Setting } from "obsidian";
 import { appHasDailyNotesPluginLoaded } from "obsidian-daily-notes-interface";
-import type { ILocaleOverride, IWeekStartOption } from "obsidian-calendar-ui";
 
 import { DEFAULT_WEEK_FORMAT, DEFAULT_WORDS_PER_DOT } from "src/constants";
+import {
+  getBundledWeekSpec,
+  type ILocaleOverride,
+  type IWeekStartOption,
+} from "src/ui/calendar/localization";
 
 import type CalendarPlugin from "./main";
 
@@ -30,9 +34,9 @@ const weekdays = [
   "saturday",
 ];
 
-export const defaultSettings = Object.freeze({
+export const defaultSettings: Readonly<ISettings> = Object.freeze({
   shouldConfirmBeforeCreate: true,
-  weekStart: "locale" as IWeekStartOption,
+  weekStart: "locale",
 
   wordsPerDot: DEFAULT_WORDS_PER_DOT,
 
@@ -46,8 +50,8 @@ export const defaultSettings = Object.freeze({
 
 export function appHasPeriodicNotesPluginLoaded(): boolean {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const periodicNotes = (<any>window.app).plugins.getPlugin("periodic-notes");
-  return periodicNotes && periodicNotes.settings?.weekly?.enabled;
+  const { plugins } = window.app as any;
+  return !!plugins.getPlugin("periodic-notes")?.settings?.weekly?.enabled;
 }
 
 export class CalendarSettingsTab extends PluginSettingTab {
@@ -62,20 +66,20 @@ export class CalendarSettingsTab extends PluginSettingTab {
     this.containerEl.empty();
 
     if (!appHasDailyNotesPluginLoaded()) {
-      this.containerEl.createDiv("settings-banner", (banner) => {
+      this.containerEl.createDiv("calget-settings-banner", (banner) => {
         banner.createEl("h3", {
-          text: "⚠️ Daily Notes plugin not enabled",
+          text: "Plugin Daily notes belum aktif",
         });
         banner.createEl("p", {
           cls: "setting-item-description",
           text:
-            "The calendar is best used in conjunction with either the Daily Notes plugin or the Periodic Notes plugin (available in the Community Plugins catalog).",
+            "Aktifkan core plugin Daily notes, atau pasang Periodic Notes dari Community plugins, agar format dan folder daily note Anda terbaca.",
         });
       });
     }
 
     this.containerEl.createEl("h3", {
-      text: "General Settings",
+      text: "Umum",
     });
     this.addDotThresholdSetting();
     this.addWeekStartSetting();
@@ -87,12 +91,12 @@ export class CalendarSettingsTab extends PluginSettingTab {
       !appHasPeriodicNotesPluginLoaded()
     ) {
       this.containerEl.createEl("h3", {
-        text: "Weekly Note Settings",
+        text: "Weekly note",
       });
       this.containerEl.createEl("p", {
         cls: "setting-item-description",
         text:
-          "Note: Weekly Note settings are moving. You are encouraged to install the 'Periodic Notes' plugin to keep the functionality in the future.",
+          "Jika Periodic Notes dipasang dan weekly note di dalamnya aktif, setelan di sana yang dipakai.",
       });
       this.addWeeklyNoteFormatSetting();
       this.addWeeklyNoteTemplateSetting();
@@ -100,23 +104,23 @@ export class CalendarSettingsTab extends PluginSettingTab {
     }
 
     this.containerEl.createEl("h3", {
-      text: "Advanced Settings",
+      text: "Lanjutan",
     });
     this.addLocaleOverrideSetting();
   }
 
   addDotThresholdSetting(): void {
     new Setting(this.containerEl)
-      .setName("Words per dot")
-      .setDesc("How many words should be represented by a single dot?")
+      .setName("Kata per titik")
+      .setDesc("Jumlah kata yang diwakili satu titik")
       .addText((textfield) => {
         textfield.setPlaceholder(String(DEFAULT_WORDS_PER_DOT));
         textfield.inputEl.type = "number";
         textfield.setValue(String(this.plugin.options.wordsPerDot));
         textfield.onChange(async (value) => {
-          this.plugin.writeOptions(() => ({
-            wordsPerDot: value !== "" ? Number(value) : undefined,
-          }));
+          this.plugin.writeOptions({
+            wordsPerDot: value !== "" ? Number(value) : DEFAULT_WORDS_PER_DOT,
+          });
         });
       });
   }
@@ -125,50 +129,50 @@ export class CalendarSettingsTab extends PluginSettingTab {
     const { moment } = window;
 
     const localizedWeekdays = moment.weekdays();
-    const localeWeekStartNum = window._bundledLocaleWeekSpec.dow;
+    const localeWeekStartNum = getBundledWeekSpec().dow;
     const localeWeekStart = moment.weekdays()[localeWeekStartNum];
 
     new Setting(this.containerEl)
-      .setName("Start week on:")
+      .setName("Awal pekan")
       .setDesc(
-        "Choose what day of the week to start. Select 'Locale default' to use the default specified by moment.js"
+        "Pilih bawaan locale untuk mengikuti kebiasaan bahasa yang dipakai"
       )
       .addDropdown((dropdown) => {
-        dropdown.addOption("locale", `Locale default (${localeWeekStart})`);
+        dropdown.addOption("locale", `Bawaan locale (${localeWeekStart})`);
         localizedWeekdays.forEach((day, i) => {
           dropdown.addOption(weekdays[i], day);
         });
         dropdown.setValue(this.plugin.options.weekStart);
         dropdown.onChange(async (value) => {
-          this.plugin.writeOptions(() => ({
+          this.plugin.writeOptions({
             weekStart: value as IWeekStartOption,
-          }));
+          });
         });
       });
   }
 
   addConfirmCreateSetting(): void {
     new Setting(this.containerEl)
-      .setName("Confirm before creating new note")
-      .setDesc("Show a confirmation modal before creating a new note")
+      .setName("Konfirmasi sebelum membuat note")
+      .setDesc("Tampilkan dialog sebelum note baru dibuat")
       .addToggle((toggle) => {
         toggle.setValue(this.plugin.options.shouldConfirmBeforeCreate);
         toggle.onChange(async (value) => {
-          this.plugin.writeOptions(() => ({
+          this.plugin.writeOptions({
             shouldConfirmBeforeCreate: value,
-          }));
+          });
         });
       });
   }
 
   addShowWeeklyNoteSetting(): void {
     new Setting(this.containerEl)
-      .setName("Show week number")
-      .setDesc("Enable this to add a column with the week number")
+      .setName("Tampilkan nomor pekan")
+      .setDesc("Tambahkan kolom nomor pekan di kalender")
       .addToggle((toggle) => {
         toggle.setValue(this.plugin.options.showWeeklyNote);
         toggle.onChange(async (value) => {
-          this.plugin.writeOptions(() => ({ showWeeklyNote: value }));
+          this.plugin.writeOptions({ showWeeklyNote: value });
           this.display(); // show/hide weekly settings
         });
       });
@@ -176,39 +180,39 @@ export class CalendarSettingsTab extends PluginSettingTab {
 
   addWeeklyNoteFormatSetting(): void {
     new Setting(this.containerEl)
-      .setName("Weekly note format")
-      .setDesc("For more syntax help, refer to format reference")
+      .setName("Format weekly note")
+      .setDesc("Memakai sintaks format tanggal Moment.js")
       .addText((textfield) => {
         textfield.setValue(this.plugin.options.weeklyNoteFormat);
         textfield.setPlaceholder(DEFAULT_WEEK_FORMAT);
         textfield.onChange(async (value) => {
-          this.plugin.writeOptions(() => ({ weeklyNoteFormat: value }));
+          this.plugin.writeOptions({ weeklyNoteFormat: value });
         });
       });
   }
 
   addWeeklyNoteTemplateSetting(): void {
     new Setting(this.containerEl)
-      .setName("Weekly note template")
+      .setName("Template weekly note")
       .setDesc(
-        "Choose the file you want to use as the template for your weekly notes"
+        "File yang dipakai sebagai template weekly note"
       )
       .addText((textfield) => {
         textfield.setValue(this.plugin.options.weeklyNoteTemplate);
         textfield.onChange(async (value) => {
-          this.plugin.writeOptions(() => ({ weeklyNoteTemplate: value }));
+          this.plugin.writeOptions({ weeklyNoteTemplate: value });
         });
       });
   }
 
   addWeeklyNoteFolderSetting(): void {
     new Setting(this.containerEl)
-      .setName("Weekly note folder")
-      .setDesc("New weekly notes will be placed here")
+      .setName("Folder weekly note")
+      .setDesc("Tempat weekly note baru disimpan")
       .addText((textfield) => {
         textfield.setValue(this.plugin.options.weeklyNoteFolder);
         textfield.onChange(async (value) => {
-          this.plugin.writeOptions(() => ({ weeklyNoteFolder: value }));
+          this.plugin.writeOptions({ weeklyNoteFolder: value });
         });
       });
   }
@@ -219,20 +223,20 @@ export class CalendarSettingsTab extends PluginSettingTab {
     const sysLocale = navigator.language?.toLowerCase();
 
     new Setting(this.containerEl)
-      .setName("Override locale:")
+      .setName("Ganti locale")
       .setDesc(
-        "Set this if you want to use a locale different from the default"
+        "Pilih bila ingin nama hari dan bulan berbeda dari bahasa sistem"
       )
       .addDropdown((dropdown) => {
-        dropdown.addOption("system-default", `Same as system (${sysLocale})`);
+        dropdown.addOption("system-default", `Sama dengan sistem (${sysLocale})`);
         moment.locales().forEach((locale) => {
           dropdown.addOption(locale, locale);
         });
         dropdown.setValue(this.plugin.options.localeOverride);
         dropdown.onChange(async (value) => {
-          this.plugin.writeOptions(() => ({
+          this.plugin.writeOptions({
             localeOverride: value as ILocaleOverride,
-          }));
+          });
         });
       });
   }

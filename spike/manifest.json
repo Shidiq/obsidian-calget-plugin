@@ -1,9 +1,0 @@
-{
-  "id": "calget-spike",
-  "name": "CalGet Spike",
-  "version": "0.0.1",
-  "minAppVersion": "1.0.0",
-  "description": "Phase 0 probe: can Obsidian read Calendar through the CalGet helper?",
-  "author": "Shidiq Nur Hidayat",
-  "isDesktopOnly": true
-}
