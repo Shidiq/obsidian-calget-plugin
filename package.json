@@ -1,6 +1,6 @@
 {
   "name": "calget-calendar",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Calendar view of your daily notes, with the day's agenda from macOS Calendar",
   "author": "Shidiq Nur Hidayat",
