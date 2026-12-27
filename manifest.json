@@ -2,7 +2,7 @@
   "id": "calget-calendar",
   "name": "CalGet",
   "description": "Kalender daily note dengan agenda dari macOS Calendar. Berbasis plugin Calendar karya Liam Cain.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "author": "Shidiq Nur Hidayat",
   "isDesktopOnly": false,
   "minAppVersion": "1.7.2"
