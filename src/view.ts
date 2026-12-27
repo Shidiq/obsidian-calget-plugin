@@ -44,6 +44,9 @@ import {
   weeklyNotes,
 } from "./ui/stores";
 
+/** Events that follow each other within this time share one update. */
+const BURST_MS = 500;
+
 const getDailyFormat = () =>
   getDailyNoteSettings().format || DEFAULT_DAILY_NOTE_FORMAT;
 
@@ -51,6 +54,11 @@ export default class CalendarView extends ItemView {
   hoverPopover: HoverPopover | null = null;
   private calendar?: Calendar;
   private settings: ISettings = defaultSettings;
+  private lastCreated = 0;
+  private readonly tickSoon = debounce(() => this.calendar?.tick(), 200);
+  private readonly indexSoon = debounce(() => this.index(), BURST_MS);
+  // Moving or deleting a folder sends one event for every note in it.
+  private readonly reindexSoon = debounce(() => this.reindex(), 200, true);
 
   constructor(leaf: WorkspaceLeaf) {
     super(leaf);
@@ -80,8 +88,10 @@ export default class CalendarView extends ItemView {
     this.registerEvent(this.app.vault.on("create", this.onFileCreated));
     this.registerEvent(this.app.vault.on("delete", this.onFileDeleted));
     this.registerEvent(this.app.vault.on("modify", this.onFileModified));
-    // Moving a folder renames every note in it, one event each.
-    const reindexSoon = debounce(this.reindex, 200, true);
+    // Tags are only known once the note is indexed, some time after "modify".
+    this.registerEvent(
+      this.app.metadataCache.on("changed", this.onFileModified)
+    );
     this.registerEvent(
       this.app.vault.on("rename", (file, oldPath) => {
         if (
@@ -91,7 +101,7 @@ export default class CalendarView extends ItemView {
             getDateFromPath(oldPath, "day") ||
             getWeekFromBasename(oldPath.replace(/^.*\/|\.[^.]*$/g, "")))
         ) {
-          reindexSoon();
+          this.reindexSoon();
         }
       })
     );
@@ -200,23 +210,23 @@ export default class CalendarView extends ItemView {
     });
   }
 
-  private reindex(): void {
+  private index(): void {
     dailyNotes.reindex();
     weeklyNotes.reindex();
+    this.calendar?.tick();
+  }
+
+  private reindex(): void {
+    this.index();
     this.updateActiveFile();
   }
 
   private onFileDeleted(file: TAbstractFile): void {
-    if (!(file instanceof TFile)) {
-      return;
-    }
-    if (getDateFromFile(file, "day")) {
-      dailyNotes.reindex();
-      this.updateActiveFile();
-    }
-    if (getWeekFromBasename(file.basename)) {
-      weeklyNotes.reindex();
-      this.updateActiveFile();
+    if (
+      file instanceof TFile &&
+      (getDateFromFile(file, "day") || getWeekFromBasename(file.basename))
+    ) {
+      this.reindexSoon();
     }
   }
 
@@ -225,7 +235,7 @@ export default class CalendarView extends ItemView {
       file instanceof TFile &&
       (getDateFromFile(file, "day") || getWeekFromBasename(file.basename))
     ) {
-      this.calendar?.tick();
+      this.tickSoon();
     }
   }
 
@@ -237,13 +247,17 @@ export default class CalendarView extends ItemView {
     ) {
       return;
     }
-    if (getDateFromFile(file, "day")) {
-      dailyNotes.reindex();
-      this.calendar.tick();
+    if (!getDateFromFile(file, "day") && !getWeekFromBasename(file.basename)) {
+      return;
     }
-    if (getWeekFromBasename(file.basename)) {
-      weeklyNotes.reindex();
-      this.calendar.tick();
+    // A single new note must be known at once: a second click on its day would
+    // try to create it again. A sync can bring in hundreds.
+    const isBurst = Date.now() - this.lastCreated < BURST_MS;
+    this.lastCreated = Date.now();
+    if (isBurst) {
+      this.indexSoon();
+    } else {
+      this.index();
     }
   }
 

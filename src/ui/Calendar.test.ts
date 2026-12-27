@@ -84,6 +84,34 @@ describe("Calendar", () => {
     calendar.$destroy();
   });
 
+  it("keeps the days under the right weekday when the week start changes", async () => {
+    vi.setSystemTime(new Date(2026, 11, 10));
+    const { calendar, target } = mount();
+    const firstColumn = () => [
+      target.querySelector("th")?.textContent,
+      target.querySelector<HTMLElement>(".day")?.dataset.date,
+    ];
+    expect(firstColumn()).toEqual(["Sun", "2026-11-29"]);
+    settings.set({ ...defaultSettings, weekStart: "monday" });
+    await tick();
+    expect(firstColumn()).toEqual(["Mon", "2026-11-30"]);
+    settings.set({ ...defaultSettings, weekStart: "saturday" });
+    await tick();
+    expect(firstColumn()).toEqual(["Sat", "2026-11-28"]);
+    calendar.$destroy();
+  });
+
+  it("keeps the day cells when 'Hari ini' stays in the same month", async () => {
+    vi.setSystemTime(new Date(2026, 11, 10));
+    const { calendar, target } = mount();
+    await vi.advanceTimersByTimeAsync(2 * MINUTE);
+    const day = target.querySelector(".day");
+    target.querySelector<HTMLElement>(".reset-button")?.click();
+    await tick();
+    expect(target.querySelector(".day")).toBe(day);
+    calendar.$destroy();
+  });
+
   it("uses its own root class, not the original plugin's id", () => {
     const { calendar, target } = mount();
     expect(target.querySelector(".calget-calendar")).not.toBeNull();

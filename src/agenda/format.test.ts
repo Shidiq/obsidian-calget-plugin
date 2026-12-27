@@ -148,6 +148,7 @@ describe("fromAgendaLines", () => {
       [
         event({ title: "a*b [x] 50%% \\\\ (y)", location: "R. (2) #1" }),
         event({ start: "2026-12-26T22:00:00" }),
+        event({ title: "Libur (cuti)", allDay: true, location: "Kampus" }),
       ],
       window.moment("2026-12-27"),
       { showLocation: true, showCalendar: true }
@@ -158,6 +159,9 @@ describe("fromAgendaLines", () => {
   it("reads all-day events and an empty agenda", () => {
     expect(fromAgendaLines(["- Sepanjang hari: Libur \\#1"])).toEqual([
       expect.objectContaining({ time: "Sepanjang hari", title: "Libur #1" }),
+    ]);
+    expect(fromAgendaLines(["- Sepanjang hari: Cuti (sakit)"])).toEqual([
+      expect.objectContaining({ title: "Cuti (sakit)", location: "" }),
     ]);
     expect(fromAgendaLines(["- Tidak ada agenda"])).toEqual([]);
   });

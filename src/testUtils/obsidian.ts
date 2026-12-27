@@ -60,4 +60,16 @@ export const Vault = {
 
 export const normalizePath = (path: string) => path.replace(/^\/+|\/+$/g, "") || "/";
 export const parseFrontMatterTags = () => null;
-export const debounce = (fn: () => void) => fn;
+export function debounce(fn: () => void, timeout = 0, resetTimer = false) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return () => {
+    if (timer && !resetTimer) {
+      return;
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = undefined;
+      fn();
+    }, timeout);
+  };
+}

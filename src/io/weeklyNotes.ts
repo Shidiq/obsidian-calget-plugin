@@ -2,9 +2,8 @@
 // The library takes weekly note settings from the plugin with id "calendar",
 // so without Periodic Notes it would never see the ones set in CalGet.
 import type { Moment } from "moment";
-import { normalizePath, TFile, TFolder, Vault } from "obsidian";
+import { normalizePath, type TFile } from "obsidian";
 import {
-  getDateUID,
   getTemplateInfo,
   getWeeklyNoteSettings as getPeriodicNotesSettings,
 } from "obsidian-daily-notes-interface";
@@ -13,6 +12,8 @@ import { get } from "svelte/store";
 import { DEFAULT_WEEK_FORMAT } from "src/constants";
 import { appHasPeriodicNotesPluginLoaded } from "src/settings";
 import { settings } from "src/ui/stores";
+
+import { indexNotes } from "./noteIndex";
 
 const WEEKDAYS = [
   "sunday",
@@ -58,22 +59,9 @@ export function getWeekFromBasename(basename: string): Moment | null {
 }
 
 export function getAllWeeklyNotes(): Record<string, TFile> {
-  const folder = window.app.vault.getAbstractFileByPath(
-    normalizePath(getWeeklyNoteSettings().folder)
+  return indexNotes(getWeeklyNoteSettings().folder, "week", (file) =>
+    getWeekFromBasename(file.basename)
   );
-  if (!(folder instanceof TFolder)) {
-    throw new Error("Failed to find weekly notes folder");
-  }
-  const weeklyNotes: Record<string, TFile> = {};
-  Vault.recurseChildren(folder, (note) => {
-    if (note instanceof TFile) {
-      const date = getWeekFromBasename(note.basename);
-      if (date) {
-        weeklyNotes[getDateUID(date, "week")] = note;
-      }
-    }
-  });
-  return weeklyNotes;
 }
 
 export async function createWeeklyNote(date: Moment): Promise<TFile> {

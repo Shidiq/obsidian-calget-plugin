@@ -104,8 +104,11 @@ export function toAgendaItems(
 export function toAgendaLines(items: IAgendaItem[]): string[] {
   const lines = items.map(({ time, title, location, calendar }) => {
     const name = escapeMarkdown(title);
+    // Bold tells a title apart from the details, also when it is read back.
+    const isPlain = time === ALL_DAY && !location && !calendar;
     return (
-      (time === ALL_DAY ? `- ${ALL_DAY}: ${name}` : `- ${time} **${name}**`) +
+      `- ${time}${time === ALL_DAY ? ":" : ""} ` +
+      (isPlain ? name : `**${name}**`) +
       (location ? ` (${escapeMarkdown(location)})` : "") +
       (calendar ? ` · ${escapeMarkdown(calendar)}` : "")
     );
@@ -120,15 +123,14 @@ export function fromAgendaLines(lines: string[]): IAgendaItem[] {
     .map((line) => {
       const text = line.replace(/^\s*[-*+]\s+/, "");
       const allDay = text.startsWith(`${ALL_DAY}: `);
-      const [, time = "", title = text, location = "", calendar = ""] =
-        /^(\d\d:\d\d\S*(?: \((?:berlanjut|lanjutan)\))?) \*\*(.*)\*\*(?: \((.*)\))?(?: · (.*))?$/.exec(
-          text
+      const rest = allDay ? text.slice(ALL_DAY.length + 2) : text;
+      const [, time = "", title = rest, location = "", calendar = ""] =
+        /^(?:(\d\d:\d\d\S*(?: \((?:berlanjut|lanjutan)\))?) )?\*\*(.*)\*\*(?: \((.*)\))?(?: · (.*))?$/.exec(
+          rest
         ) ?? [];
       return {
         time: allDay ? ALL_DAY : time,
-        title: unescapeMarkdown(
-          allDay ? text.slice(ALL_DAY.length + 2) : title
-        ),
+        title: unescapeMarkdown(title),
         location: unescapeMarkdown(location),
         calendar: unescapeMarkdown(calendar),
         color: "",

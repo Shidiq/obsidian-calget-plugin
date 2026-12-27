@@ -1,8 +1,12 @@
 import type { Moment } from "moment";
 import type { TFile } from "obsidian";
-import { getAllDailyNotes } from "obsidian-daily-notes-interface";
+import {
+  getDailyNoteSettings,
+  getDateFromFile,
+} from "obsidian-daily-notes-interface";
 import { writable } from "svelte/store";
 
+import { indexNotes } from "src/io/noteIndex";
 import { getAllWeeklyNotes } from "src/io/weeklyNotes";
 import { defaultSettings, type ISettings } from "src/settings";
 
@@ -14,7 +18,10 @@ function createDailyNotesStore() {
   return {
     reindex: () => {
       try {
-        const dailyNotes = getAllDailyNotes();
+        const { folder = "" } = getDailyNoteSettings();
+        const dailyNotes = indexNotes(folder, "day", (file) =>
+          getDateFromFile(file, "day")
+        );
         store.set(dailyNotes);
         hasError = false;
       } catch (err) {

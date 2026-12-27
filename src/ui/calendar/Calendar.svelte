@@ -43,7 +43,10 @@
   let grid: HTMLTableElement;
   let focusedDate: Moment | null = null;
 
-  $: month = getMonth(displayedMonth, localeData);
+  // Moment changes a locale in place, so `localeData` stays the same object
+  // when only the first day of the week changes.
+  $: firstDayOfWeek = today && localeData.firstDayOfWeek();
+  $: month = getMonth(displayedMonth, localeData, firstDayOfWeek);
   $: daysOfWeek = getDaysOfWeek(today, localeData);
 
   // A click moves the keyboard's place along with it
@@ -113,7 +116,7 @@
             {selectedId}
           />
         {/if}
-        {#each week.days as day (day.format())}
+        {#each week.days as day (day.format("YYYYMMDD"))}
           <Day
             date={day}
             {today}

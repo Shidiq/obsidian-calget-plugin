@@ -56,6 +56,7 @@ export function createApp(): App {
       getLeaf: vi.fn(() => leaf),
     },
     metadataCache: {
+      ...createEvents(),
       getFileCache: () => null,
       getFirstLinkpathDest: vi.fn(() => null),
       fileToLinktext: vi.fn((file: TFile) => file.basename),
